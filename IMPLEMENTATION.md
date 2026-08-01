@@ -22,11 +22,14 @@ This checkpoint contains the playable movement/combat loop, health and death, en
 | Move | WASD or arrow keys | Left stick or D-pad |
 | Prepare/attack | Hold and release E or Space | Hold and release south button |
 | Toggle tasks | Tab | D-pad up |
-| Previous inventory item | `[` | Left shoulder |
-| Next inventory item | `]` | Right shoulder |
+| Toggle inventory | I | North button (Y/Triangle) |
+| Close inventory | Escape | East button (B/Circle) |
+| Previous inventory item | A, left arrow, or `[` | D-pad left or left shoulder |
+| Next inventory item | D, right arrow, or `]` | D-pad right or right shoulder |
 | Restart after death | Attack, after one second | Attack, after one second |
 
-Movement stops while preparing an attack, attacking, recovering, or viewing the task list.
+Movement stops while preparing an attack, attacking, recovering, viewing the task list,
+holding a conversation, or viewing the inventory.
 
 ## Runtime Components
 
@@ -51,12 +54,20 @@ Owns enemy health and damage feedback.
 
 ### InventoryManager
 
-Owns the player's collected quest items and current selection.
+Owns the player's collected quest items, current selection, and inventory overlay.
 
-- Items have a stable ID and display name.
+- Items have a stable ID, display name, and short description.
 - Duplicate item IDs are rejected.
 - Selection currently has no gameplay action.
 - `HasItem`, `AddItem`, and `RemoveItem` provide the inventory API.
+- The inventory is hidden during play and toggled with I or gamepad north.
+- Opening it locks movement/combat. The same toggle, Escape, or gamepad east closes it.
+- Its full-screen 320x180 virtual layout is inspired by *Minit*: black background,
+  white `ITEMS` heading, a centered horizontal row of bordered slots, selected-item
+  name, and a short description. The layout scales uniformly to the game view.
+- The overlay can open while empty and displays an explicit empty-state message.
+- Blocking overlays are mutually exclusive: inventory cannot open while another
+  system has locked Player input, and the task list cannot open over inventory.
 
 The Player prefab requires one `InventoryManager` component.
 
@@ -65,7 +76,7 @@ The Player prefab requires one `InventoryManager` component.
 Represents an item placed manually in a scene.
 
 - Converts its Collider2D to a trigger.
-- Adds itself to `InventoryManager` when touched by the Player.
+- Adds its ID, name, and description to `InventoryManager` when touched by the Player.
 - Can complete a task when collected.
 - Disables its GameObject after successful collection.
 
@@ -73,9 +84,23 @@ Represents an item placed manually in a scene.
 
 Owns collision-based NPC interaction and dialogue presentation.
 
-- The speaker name always comes from the NPC GameObject name.
+- NPC and Player speaker names come from their current GameObject names.
 - Display format is `GameObjectName: dialogue`.
-- Dialogue opens when the Player bumps the NPC and closes when the Player moves away.
+- Dialogue opens when the Player bumps the NPC and closes after its final line or
+  when the Player and NPC stop colliding.
+- Dialogue stages support ordered conversations containing both NPC and Player lines.
+- The first line appears on contact. Press gamepad A (button south), E, or Space to
+  advance one line. Advancing past the final line closes the conversation.
+- `NPCDialogue` finds the `BUTTON` child below `Dialogue` case-insensitively, shows it
+  while a conversation is active, and hides it when dialogue closes. If `BUTTON`
+  has a Unity UI `Button` component, clicking/tapping it also advances the line;
+  otherwise it acts as the visible prompt for gamepad/keyboard input.
+- Player movement and combat are locked while a conversation is open. The Player
+  speaker label uses the colliding Player GameObject's current name; NPC lines use
+  the NPC GameObject name.
+- The Inspector `Conversation` and `Completed Conversation` lists provide the same
+  multi-speaker behavior for simple quests. Empty lists retain compatibility with
+  the existing single-line `Dialogue` and `Completed Dialogue` fields.
 - An Inspector Quest can unlock a task, require an inventory item, consume it automatically, and switch to completed dialogue.
 - When `Unlocks Task` is enabled, the Inspector Quest takes priority over an Episode asset for that NPC.
 
@@ -100,12 +125,41 @@ Provide data-driven, multi-stage episode progression through ScriptableObject as
 
 Episode stages can:
 
-- display dialogue;
+- display an ordered `conversation` of NPC and Player lines;
 - unlock a task;
 - wait for task completion;
 - require an inventory item;
 - consume the required item automatically;
 - advance to the next dialogue stage.
+
+Each conversation entry has a `speaker` (`Npc` or `Player`) and `text`. Empty
+conversation lists fall back to the stage's legacy `dialogue` value, so existing
+episode assets continue to work without migration. Conversation progression is
+presentation-only: task unlocking, item handoff, and stage selection occur once
+when contact starts, not once per line.
+
+Task completion is shared episode state, not NPC-local state. Any number of NPC
+sequences can use the same `advanceAfterTaskId`; when that task completes, each
+of those NPCs selects its updated dialogue the next time the player talks to it.
+For example, a `KILL_RAT` task can advance the rat-catcher, innkeeper, and guard
+to three different reaction lines. Each NPC keeps its own stage index, so their
+sequences do not need to have the same number of stages.
+
+### Authoring one action with several NPC reactions
+
+Use one task ID as the shared world event. For a rat quest:
+
+1. One initiating stage unlocks `KILL_RATS` with the desired target count.
+2. Each rat's `EnemyBehaviour` progresses `KILL_RATS` on death.
+3. Every affected NPC has its own sequence whose current stage sets
+   `advanceAfterTaskId` to `KILL_RATS`.
+4. Give each NPC a different following conversation. When the task completes,
+   the rat-catcher, innkeeper, and guard all resolve to their own new dialogue.
+
+The task must be unlocked before `AddProgress` will count kills. NPCs only read
+the shared completion state when contacted; they do not directly reference or
+mutate one another. This keeps the action source independent of any number of
+dialogue reactions.
 
 Inspector Quests are intended for simple, self-contained NPC quests. Episode assets remain useful for longer or multi-NPC sequences.
 
@@ -123,7 +177,9 @@ Canvas
 └── Death
 ```
 
-`Death`, `Dialogue`, and `TaskList` should be hidden when not active. The scripts locate these objects by name, including inactive children.
+`Dialogue` contains a `Dialogue Text` TMP child and a `BUTTON` child used as the
+advance prompt/control. `Death`, `Dialogue`, and `TaskList` should be hidden when
+not active. The scripts locate these objects by name, including inactive children.
 
 ## Creating the Rake Quest on NPC_1
 

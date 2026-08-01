@@ -30,3 +30,19 @@ MonoBehaviour:
       advanceAfterTaskId: 
       requiredItemId: 
       consumeRequiredItem: 1
+  - npcId: Doofus
+    stages:
+    - conversation:
+      - speaker: 0
+        text: I HAVE BEEN THINKING VERY HARD.
+      - speaker: 1
+        text: ABOUT WHAT?
+      - speaker: 0
+        text: I FORGOT. THAT IS HOW HARD I WAS THINKING.
+      dialogue:
+      unlockTaskId:
+      unlockTaskTitle:
+      unlockTaskTarget: 1
+      advanceAfterTaskId:
+      requiredItemId:
+      consumeRequiredItem: 1

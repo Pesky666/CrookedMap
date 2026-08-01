@@ -1,5 +1,10 @@
+using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
+using UnityEngine.UI;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
 
 [RequireComponent(typeof(BoxCollider2D), typeof(Rigidbody2D))]
 public sealed class NPCDialogue : MonoBehaviour
@@ -9,6 +14,10 @@ public sealed class NPCDialogue : MonoBehaviour
     private string dialogue = "HELLO. I AM EXTREMELY BUSY STANDING HERE.";
     [SerializeField, TextArea(2, 4)]
     private string completedDialogue = "THANK YOU. I WILL TREASURE THIS UNTIL I LOSE IT AGAIN.";
+    [Tooltip("Ordered lines for the default conversation. Leave empty to use Dialogue as a single NPC line.")]
+    [SerializeField] private List<EpisodeDefinition.ConversationLine> conversation = new();
+    [Tooltip("Ordered lines after the Inspector Quest is finished. Leave empty to use Completed Dialogue.")]
+    [SerializeField] private List<EpisodeDefinition.ConversationLine> completedConversation = new();
 
     [Header("Inspector Quest (Overrides Episode)")]
     [SerializeField] private bool unlocksTask;
@@ -33,8 +42,16 @@ public sealed class NPCDialogue : MonoBehaviour
     [Header("Scene UI")]
     [SerializeField] private GameObject dialoguePanel;
     [SerializeField] private TMP_Text dialogueText;
+    [Tooltip("Advance prompt/control. Automatically finds a Dialogue child named BUTTON.")]
+    [SerializeField] private GameObject advanceButton;
 
     private bool inspectorQuestFinished;
+    private IReadOnlyList<EpisodeDefinition.ConversationLine> activeConversation;
+    private int activeLineIndex;
+    private GameObject currentPlayer;
+    private bool conversationOpen;
+    private Button advanceUiButton;
+    private int lastAdvanceFrame = -1;
 
     private void Awake()
     {
@@ -51,6 +68,25 @@ public sealed class NPCDialogue : MonoBehaviour
         if (dialoguePanel != null) dialoguePanel.SetActive(false);
     }
 
+    private void Update()
+    {
+        if (!conversationOpen || !AdvancePressed()) return;
+        AdvanceConversation();
+    }
+
+    private void AdvanceConversation()
+    {
+        if (!conversationOpen || lastAdvanceFrame == Time.frameCount) return;
+        lastAdvanceFrame = Time.frameCount;
+        activeLineIndex++;
+        if (activeConversation != null && activeLineIndex < activeConversation.Count)
+        {
+            DisplayActiveLine();
+            return;
+        }
+        CloseConversation();
+    }
+
     private void OnCollisionEnter2D(Collision2D collision)
     {
         if (!collision.gameObject.CompareTag("Player")) return;
@@ -58,7 +94,8 @@ public sealed class NPCDialogue : MonoBehaviour
         var npcId = string.IsNullOrWhiteSpace(episodeNpcId) ? gameObject.name : episodeNpcId;
         var usesInspectorQuest = unlocksTask;
         var hasEpisode = !usesInspectorQuest && EpisodeManager.Instance != null && EpisodeManager.Instance.HasEpisode(npcId);
-        var displayedDialogue = dialogue;
+        IReadOnlyList<EpisodeDefinition.ConversationLine> displayedConversation =
+            SelectConversation(conversation, dialogue);
 
         if (usesInspectorQuest)
         {
@@ -72,15 +109,14 @@ public sealed class NPCDialogue : MonoBehaviour
                 TaskListManager.Instance?.CompleteTask(taskToComplete);
                 inspectorQuestFinished = true;
             }
-            if (inspectorQuestFinished && !string.IsNullOrWhiteSpace(completedDialogue))
-                displayedDialogue = completedDialogue;
+            if (inspectorQuestFinished)
+                displayedConversation = SelectConversation(completedConversation, completedDialogue);
         }
         else if (hasEpisode)
         {
-            displayedDialogue = EpisodeManager.Instance.TalkTo(npcId, dialogue);
+            displayedConversation = EpisodeManager.Instance.TalkTo(npcId, dialogue);
         }
-        if (dialogueText != null) dialogueText.text = $"{gameObject.name}: {displayedDialogue}";
-        if (dialoguePanel != null) dialoguePanel.SetActive(true);
+        BeginConversation(displayedConversation, collision.gameObject);
         if (!string.IsNullOrWhiteSpace(progressTaskIdOnTalk) && TaskListManager.Instance != null)
             TaskListManager.Instance.AddProgress(progressTaskIdOnTalk, progressAmountOnTalk);
     }
@@ -88,12 +124,63 @@ public sealed class NPCDialogue : MonoBehaviour
     private void OnCollisionExit2D(Collision2D collision)
     {
         if (!collision.gameObject.CompareTag("Player")) return;
-        if (dialoguePanel != null) dialoguePanel.SetActive(false);
+        CloseConversation();
     }
 
     private void OnDisable()
     {
+        CloseConversation();
+    }
+
+    private void BeginConversation(
+        IReadOnlyList<EpisodeDefinition.ConversationLine> lines,
+        GameObject player)
+    {
+        activeConversation = lines;
+        activeLineIndex = 0;
+        currentPlayer = player;
+        conversationOpen = activeConversation != null && activeConversation.Count > 0;
+        if (!conversationOpen) return;
+        PlayerController.Instance?.SetInputLocked(true);
+        if (dialoguePanel != null) dialoguePanel.SetActive(true);
+        if (advanceButton != null) advanceButton.SetActive(true);
+        DisplayActiveLine();
+    }
+
+    private void DisplayActiveLine()
+    {
+        if (dialogueText == null || activeConversation == null || activeLineIndex >= activeConversation.Count) return;
+        var line = activeConversation[activeLineIndex];
+        var speaker = line.speaker == EpisodeDefinition.Speaker.Player && currentPlayer != null
+            ? currentPlayer.name
+            : gameObject.name;
+        dialogueText.text = $"{speaker}: {line.text}";
+    }
+
+    private void CloseConversation()
+    {
+        if (!conversationOpen && activeConversation == null) return;
+        conversationOpen = false;
+        activeConversation = null;
+        currentPlayer = null;
+        if (advanceButton != null) advanceButton.SetActive(false);
         if (dialoguePanel != null) dialoguePanel.SetActive(false);
+        PlayerController.Instance?.SetInputLocked(false);
+    }
+
+    private static IReadOnlyList<EpisodeDefinition.ConversationLine> SelectConversation(
+        List<EpisodeDefinition.ConversationLine> lines,
+        string fallback)
+    {
+        if (lines != null && lines.Count > 0) return lines;
+        return new[]
+        {
+            new EpisodeDefinition.ConversationLine
+            {
+                speaker = EpisodeDefinition.Speaker.Npc,
+                text = fallback
+            }
+        };
     }
 
     private void ResolveSceneUi()
@@ -109,18 +196,52 @@ public sealed class NPCDialogue : MonoBehaviour
                 break;
             }
         }
+        if (dialoguePanel != null && advanceButton == null)
+        {
+            var candidate = FindChildRecursive(dialoguePanel.transform, "BUTTON");
+            if (candidate != null) advanceButton = candidate.gameObject;
+        }
         if (dialoguePanel != null && dialogueText == null)
-            dialogueText = dialoguePanel.GetComponentInChildren<TMP_Text>(true);
+        {
+            var namedText = FindChildRecursive(dialoguePanel.transform, "Dialogue Text");
+            if (namedText != null) dialogueText = namedText.GetComponent<TMP_Text>();
+            if (dialogueText == null)
+            {
+                foreach (var candidate in dialoguePanel.GetComponentsInChildren<TMP_Text>(true))
+                {
+                    if (advanceButton != null && candidate.transform.IsChildOf(advanceButton.transform)) continue;
+                    dialogueText = candidate;
+                    break;
+                }
+            }
+        }
+        if (advanceButton != null && advanceUiButton == null)
+        {
+            advanceUiButton = advanceButton.GetComponent<Button>();
+            if (advanceUiButton != null) advanceUiButton.onClick.AddListener(AdvanceConversation);
+        }
     }
 
     private static Transform FindChildRecursive(Transform parent, string childName)
     {
-        if (parent.name == childName) return parent;
+        if (parent.name.Equals(childName, System.StringComparison.OrdinalIgnoreCase)) return parent;
         foreach (Transform child in parent)
         {
             var match = FindChildRecursive(child, childName);
             if (match != null) return match;
         }
         return null;
+    }
+
+    private static bool AdvancePressed()
+    {
+#if ENABLE_INPUT_SYSTEM
+        var keyboard = Keyboard.current;
+        var keyboardPressed = keyboard != null &&
+            (keyboard.eKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame);
+        return keyboardPressed || (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame);
+#else
+        return Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space);
+#endif
     }
 }

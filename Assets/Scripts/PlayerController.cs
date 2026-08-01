@@ -62,6 +62,7 @@ public sealed class PlayerController : MonoBehaviour
     public int MaximumHealth => maximumHealth;
     public Vector2 Facing => facing;
     public bool IsAttacking => Time.time < swordGoneEndsAt;
+    public bool IsInputLocked => inputLocked;
 
     private void Awake()
     {

@@ -50,6 +50,7 @@ public sealed class TaskListManager : MonoBehaviour
     private void Update()
     {
         if (!TogglePressed()) return;
+        if (!listOpen && player != null && player.IsInputLocked) return;
         if (taskListPanel == null) ResolveSceneUi();
         if (taskListPanel == null) return;
         listOpen = !listOpen;

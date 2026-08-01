@@ -32,10 +32,10 @@ public sealed class EpisodeManager : MonoBehaviour
             if (episode != null && !loadedEpisodes.Contains(episode)) loadedEpisodes.Add(episode);
     }
 
-    public string TalkTo(string npcId, string fallbackDialogue)
+    public IReadOnlyList<EpisodeDefinition.ConversationLine> TalkTo(string npcId, string fallbackDialogue)
     {
         if (!TryFindSequence(npcId, out var episode, out var sequence) || sequence.stages.Count == 0)
-            return fallbackDialogue;
+            return CreateFallbackConversation(fallbackDialogue);
 
         var progressKey = episode.episodeId + ":" + sequence.npcId;
         var stageIndex = currentStages.TryGetValue(progressKey, out var savedIndex) ? savedIndex : 0;
@@ -55,24 +55,46 @@ public sealed class EpisodeManager : MonoBehaviour
                 TaskListManager.Instance?.CompleteTask(stage.advanceAfterTaskId);
         }
 
-        if (stageIndex < sequence.stages.Count - 1 &&
-            !string.IsNullOrWhiteSpace(stage.advanceAfterTaskId) &&
-            TaskListManager.Instance != null &&
-            TaskListManager.Instance.IsTaskComplete(stage.advanceAfterTaskId) &&
-            hasRequiredItem)
+        // A task is shared world state. Every NPC sequence that watches the same
+        // task resolves against it independently, so one action can update any
+        // number of NPCs. Walk through already-satisfied stages as well, rather
+        // than making the player repeat a conversation for each reaction.
+        while (stageIndex < sequence.stages.Count - 1 &&
+               !string.IsNullOrWhiteSpace(stage.advanceAfterTaskId) &&
+               TaskListManager.Instance != null &&
+               TaskListManager.Instance.IsTaskComplete(stage.advanceAfterTaskId) &&
+               hasRequiredItem)
         {
             stageIndex++;
             currentStages[progressKey] = stageIndex;
             stage = sequence.stages[stageIndex];
             UnlockStageTask(stage);
+
+            requiresItem = !string.IsNullOrWhiteSpace(stage.requiredItemId);
+            hasRequiredItem = !requiresItem ||
+                (InventoryManager.Instance != null && InventoryManager.Instance.HasItem(stage.requiredItemId));
         }
 
-        return string.IsNullOrWhiteSpace(stage.dialogue) ? fallbackDialogue : stage.dialogue;
+        return stage.conversation != null && stage.conversation.Count > 0
+            ? stage.conversation
+            : CreateFallbackConversation(string.IsNullOrWhiteSpace(stage.dialogue) ? fallbackDialogue : stage.dialogue);
     }
 
     public bool HasEpisode(string npcId)
     {
         return TryFindSequence(npcId, out _, out _);
+    }
+
+    private static IReadOnlyList<EpisodeDefinition.ConversationLine> CreateFallbackConversation(string dialogue)
+    {
+        return new[]
+        {
+            new EpisodeDefinition.ConversationLine
+            {
+                speaker = EpisodeDefinition.Speaker.Npc,
+                text = dialogue
+            }
+        };
     }
 
     private static void UnlockStageTask(EpisodeDefinition.DialogueStage stage)
