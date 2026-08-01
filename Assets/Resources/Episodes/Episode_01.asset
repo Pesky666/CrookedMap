@@ -13,6 +13,9 @@ MonoBehaviour:
   m_Name: Episode_01
   m_EditorClassIdentifier: Assembly-CSharp::EpisodeDefinition
   episodeId: episode-01
+  seasonNumber: 1
+  episodeNumber: 1
+  episodeTitle: THE MISSING BARREL
   npcSequences:
   - npcId: NPC_1
     stages:

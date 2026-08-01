@@ -13,47 +13,43 @@ public sealed class InventoryManager : MonoBehaviour
         public string Id;
         public string Name;
         public string Description;
+        public Sprite Icon;
     }
-
-    public static InventoryManager Instance { get; private set; }
 
     private readonly List<InventoryItem> items = new();
     private int selectedIndex;
     private bool inventoryOpen;
+    private PlayerController owner;
 
     public bool IsOpen => inventoryOpen;
 
     private void Awake()
     {
-        if (Instance != null && Instance != this)
-        {
-            Destroy(this);
-            return;
-        }
-        Instance = this;
+        owner = GetComponent<PlayerController>();
     }
 
     private void Update()
     {
-        if (TogglePressed())
+        var slot = owner != null ? owner.PlayerSlot : 1;
+        if (PlayerSlotInput.InventoryTogglePressed(slot))
         {
             if (inventoryOpen) CloseInventory();
-            else if (PlayerController.Instance == null || !PlayerController.Instance.IsInputLocked) OpenInventory();
+            else TryOpenInventory();
             return;
         }
 
         if (!inventoryOpen) return;
-        if (CancelPressed())
+        if (PlayerSlotInput.InventoryCancelPressed(slot))
         {
             CloseInventory();
             return;
         }
         if (items.Count < 2) return;
-        if (SelectLeftPressed()) SelectRelative(-1);
-        if (SelectRightPressed()) SelectRelative(1);
+        if (PlayerSlotInput.InventoryLeftPressed(slot)) SelectRelative(-1);
+        if (PlayerSlotInput.InventoryRightPressed(slot)) SelectRelative(1);
     }
 
-    public bool AddItem(string id, string displayName, string description = "")
+    public bool AddItem(string id, string displayName, string description = "", Sprite icon = null)
     {
         if (string.IsNullOrWhiteSpace(id) || HasItem(id)) return false;
         items.Add(new InventoryItem
@@ -62,7 +58,8 @@ public sealed class InventoryManager : MonoBehaviour
             Name = string.IsNullOrWhiteSpace(displayName) ? id.Trim() : displayName.Trim(),
             Description = string.IsNullOrWhiteSpace(description)
                 ? "NO DESCRIPTION. MYSTERIOUS."
-                : description.Trim()
+                : description.Trim(),
+            Icon = icon
         });
         selectedIndex = items.Count - 1;
         return true;
@@ -89,16 +86,19 @@ public sealed class InventoryManager : MonoBehaviour
         selectedIndex = (selectedIndex + direction + items.Count) % items.Count;
     }
 
-    private void OpenInventory()
+    public bool TryOpenInventory()
     {
+        if (inventoryOpen) return true;
+        if (owner != null && owner.IsInputLocked) return false;
         inventoryOpen = true;
-        PlayerController.Instance?.SetInputLocked(true);
+        owner?.SetInputLocked(true);
+        return true;
     }
 
-    private void CloseInventory()
+    public void CloseInventory()
     {
         inventoryOpen = false;
-        PlayerController.Instance?.SetInputLocked(false);
+        owner?.SetInputLocked(false);
     }
 
     private void OnDisable()
@@ -109,57 +109,69 @@ public sealed class InventoryManager : MonoBehaviour
     private void OnGUI()
     {
         if (!inventoryOpen) return;
-        var scale = Mathf.Min(Screen.width / 320f, Screen.height / 180f);
+        var playerSlot = owner != null ? owner.PlayerSlot : 1;
+        var viewport = MultiplayerCameraController.GetPlayerViewport(playerSlot);
+        var pixelViewport = new Rect(
+            viewport.x * Screen.width,
+            (1f - viewport.y - viewport.height) * Screen.height,
+            viewport.width * Screen.width,
+            viewport.height * Screen.height);
+        var virtualWidth = GameSessionManager.PlayerCount > 1 ? 160f : 320f;
+        const float virtualHeight = 180f;
+        var scale = Mathf.Min(pixelViewport.width / virtualWidth, pixelViewport.height / virtualHeight);
         var previousMatrix = GUI.matrix;
         var previousAlignment = GUI.skin.label.alignment;
         var previousFontSize = GUI.skin.label.fontSize;
         var previousFont = GUI.skin.label.font;
         var previousColor = GUI.color;
         GUI.matrix = Matrix4x4.TRS(
-            new Vector3((Screen.width - 320 * scale) / 2f, (Screen.height - 180 * scale) / 2f),
+            new Vector3(
+                pixelViewport.x + (pixelViewport.width - virtualWidth * scale) / 2f,
+                pixelViewport.y + (pixelViewport.height - virtualHeight * scale) / 2f),
             Quaternion.identity,
             new Vector3(scale, scale, 1));
 
         GUI.color = Color.black;
-        GUI.DrawTexture(new Rect(0, 0, 320, 180), Texture2D.whiteTexture);
+        GUI.DrawTexture(new Rect(0, 0, virtualWidth, virtualHeight), Texture2D.whiteTexture);
         GUI.color = Color.white;
         GUI.skin.label.alignment = TextAnchor.MiddleCenter;
         if (inventoryFont != null) GUI.skin.label.font = inventoryFont;
         GUI.skin.label.fontSize = 14;
-        GUI.Label(new Rect(0, 16, 320, 24), "ITEMS");
+        var ownerName = owner != null ? owner.name : "PLAYER";
+        GUI.Label(new Rect(0, 16, virtualWidth, 24), $"{ownerName} ITEMS");
 
         if (items.Count == 0)
         {
             GUI.skin.label.fontSize = 8;
-            GUI.Label(new Rect(0, 76, 320, 18), "EMPTY");
-            GUI.Label(new Rect(0, 148, 320, 16), "NOTHING. VERY PORTABLE.");
+            GUI.Label(new Rect(0, 76, virtualWidth, 18), "EMPTY");
+            GUI.Label(new Rect(0, 148, virtualWidth, 16), "NOTHING. VERY PORTABLE.");
             RestoreGui(previousMatrix, previousAlignment, previousFontSize, previousFont, previousColor);
             return;
         }
 
         var slotWidth = 38f;
         var gap = 10f;
-        var visibleCount = Mathf.Min(5, items.Count);
+        var maximumVisible = virtualWidth < 200f ? 3 : 5;
+        var visibleCount = Mathf.Min(maximumVisible, items.Count);
         var firstVisible = Mathf.Clamp(selectedIndex - visibleCount / 2, 0, items.Count - visibleCount);
         var rowWidth = visibleCount * slotWidth + (visibleCount - 1) * gap;
-        var rowStart = (320f - rowWidth) * 0.5f;
+        var rowStart = (virtualWidth - rowWidth) * 0.5f;
         for (var slotIndex = 0; slotIndex < visibleCount; slotIndex++)
         {
             var itemIndex = firstVisible + slotIndex;
             var slot = new Rect(rowStart + slotIndex * (slotWidth + gap), 66, slotWidth, 30);
             DrawOutline(slot, itemIndex == selectedIndex ? 2 : 1);
-            GUI.skin.label.fontSize = 10;
-            GUI.Label(slot, GetItemMark(items[itemIndex]));
+            DrawItemIcon(slot, items[itemIndex]);
         }
 
         var selected = items[Mathf.Clamp(selectedIndex, 0, items.Count - 1)];
         GUI.skin.label.fontSize = 10;
-        var nameRect = new Rect(96, 45, 128, 18);
+        var nameRect = new Rect((virtualWidth - 128f) * 0.5f, 45, 128, 18);
         DrawOutline(nameRect, 1);
         GUI.Label(nameRect, selected.Name.ToUpperInvariant());
         GUI.skin.label.fontSize = 7;
-        GUI.Label(new Rect(30, 125, 260, 32), selected.Description.ToUpperInvariant());
-        if (items.Count > 1) GUI.Label(new Rect(0, 101, 320, 14), "<  SELECT  >");
+        GUI.Label(new Rect(10, 125, virtualWidth - 20, 32), selected.Description.ToUpperInvariant());
+        if (items.Count > 1) GUI.Label(new Rect(0, 101, virtualWidth, 14), "<  SELECT  >");
 
         RestoreGui(previousMatrix, previousAlignment, previousFontSize, previousFont, previousColor);
     }
@@ -168,6 +180,34 @@ public sealed class InventoryManager : MonoBehaviour
     {
         if (string.IsNullOrWhiteSpace(item.Name)) return "?";
         return item.Name.Substring(0, 1).ToUpperInvariant();
+    }
+
+    private static void DrawItemIcon(Rect slot, InventoryItem item)
+    {
+        if (item.Icon == null || item.Icon.texture == null)
+        {
+            GUI.skin.label.fontSize = 10;
+            GUI.Label(slot, GetItemMark(item));
+            return;
+        }
+
+        var spriteRect = item.Icon.textureRect;
+        var available = new Rect(slot.x + 4, slot.y + 4, slot.width - 8, slot.height - 8);
+        var aspect = spriteRect.width / Mathf.Max(1f, spriteRect.height);
+        var width = Mathf.Min(available.width, available.height * aspect);
+        var height = Mathf.Min(available.height, available.width / Mathf.Max(0.01f, aspect));
+        var destination = new Rect(
+            available.center.x - width * 0.5f,
+            available.center.y - height * 0.5f,
+            width,
+            height);
+        var texture = item.Icon.texture;
+        var uv = new Rect(
+            spriteRect.x / texture.width,
+            spriteRect.y / texture.height,
+            spriteRect.width / texture.width,
+            spriteRect.height / texture.height);
+        GUI.DrawTextureWithTexCoords(destination, texture, uv, true);
     }
 
     private static void DrawOutline(Rect rect, int thickness)
@@ -192,49 +232,4 @@ public sealed class InventoryManager : MonoBehaviour
         GUI.matrix = matrix;
     }
 
-    private static bool TogglePressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        return (Keyboard.current != null && Keyboard.current.iKey.wasPressedThisFrame) ||
-            (Gamepad.current != null && Gamepad.current.buttonNorth.wasPressedThisFrame);
-#else
-        return Input.GetKeyDown(KeyCode.I);
-#endif
-    }
-
-    private static bool CancelPressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        return (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ||
-            (Gamepad.current != null && Gamepad.current.buttonEast.wasPressedThisFrame);
-#else
-        return Input.GetKeyDown(KeyCode.Escape);
-#endif
-    }
-
-    private static bool SelectLeftPressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        return (Keyboard.current != null &&
-                (Keyboard.current.leftArrowKey.wasPressedThisFrame || Keyboard.current.aKey.wasPressedThisFrame ||
-                 Keyboard.current.leftBracketKey.wasPressedThisFrame)) ||
-            (Gamepad.current != null &&
-                (Gamepad.current.dpad.left.wasPressedThisFrame || Gamepad.current.leftShoulder.wasPressedThisFrame));
-#else
-        return Input.GetKeyDown(KeyCode.LeftBracket);
-#endif
-    }
-
-    private static bool SelectRightPressed()
-    {
-#if ENABLE_INPUT_SYSTEM
-        return (Keyboard.current != null &&
-                (Keyboard.current.rightArrowKey.wasPressedThisFrame || Keyboard.current.dKey.wasPressedThisFrame ||
-                 Keyboard.current.rightBracketKey.wasPressedThisFrame)) ||
-            (Gamepad.current != null &&
-                (Gamepad.current.dpad.right.wasPressedThisFrame || Gamepad.current.rightShoulder.wasPressedThisFrame));
-#else
-        return Input.GetKeyDown(KeyCode.RightBracket);
-#endif
-    }
 }

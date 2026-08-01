@@ -16,6 +16,16 @@ public sealed class EpisodeDefinition : ScriptableObject
     {
         public Speaker speaker = Speaker.Npc;
         [TextArea(2, 5)] public string text;
+        [Tooltip("Optional line used when Bronch is the active player.")]
+        [TextArea(2, 5)] public string bronchText;
+        [Tooltip("Optional line used when Pip is the active player.")]
+        [TextArea(2, 5)] public string pipText;
+
+        public string ResolveText(PlayerCharacter character)
+        {
+            var variant = character == PlayerCharacter.Bronch ? bronchText : pipText;
+            return string.IsNullOrWhiteSpace(variant) ? text : variant;
+        }
     }
 
     [Serializable]
@@ -45,6 +55,12 @@ public sealed class EpisodeDefinition : ScriptableObject
         public List<DialogueStage> stages = new();
     }
 
+    [Header("Episode Identity")]
     public string episodeId = "episode";
+    [Min(1)] public int seasonNumber = 1;
+    [Min(1)] public int episodeNumber = 1;
+    public string episodeTitle = "EPISODE";
+
+    [Header("Dialogue Sequences")]
     public List<NpcSequence> npcSequences = new();
 }

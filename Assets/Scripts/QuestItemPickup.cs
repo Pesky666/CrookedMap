@@ -19,8 +19,13 @@ public sealed class QuestItemPickup : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (!other.CompareTag("Player") || InventoryManager.Instance == null) return;
-        if (!InventoryManager.Instance.AddItem(itemId, itemName, itemDescription)) return;
+        if (!other.CompareTag("Player")) return;
+        var inventory = other.GetComponent<InventoryManager>() ?? other.GetComponentInParent<InventoryManager>();
+        if (inventory == null) return;
+        var spriteRenderer = GetComponent<SpriteRenderer>();
+        if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+        var icon = spriteRenderer != null ? spriteRenderer.sprite : null;
+        if (!inventory.AddItem(itemId, itemName, itemDescription, icon)) return;
         if (!string.IsNullOrWhiteSpace(completesTaskId))
             TaskListManager.Instance?.CompleteTask(completesTaskId);
         gameObject.SetActive(false);

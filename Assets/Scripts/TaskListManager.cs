@@ -24,7 +24,6 @@ public sealed class TaskListManager : MonoBehaviour
     [SerializeField] private TMP_Text taskListText;
 
     private readonly List<TaskEntry> tasks = new();
-    private PlayerController player;
     private bool listOpen;
 
     public bool IsOpen => listOpen;
@@ -37,7 +36,6 @@ public sealed class TaskListManager : MonoBehaviour
             return;
         }
         Instance = this;
-        player = GetComponent<PlayerController>();
     }
 
     private void Start()
@@ -47,15 +45,22 @@ public sealed class TaskListManager : MonoBehaviour
         RefreshTaskText();
     }
 
+    private void OnDisable()
+    {
+        if (Instance == this) Instance = null;
+        SetPlayersLocked(false);
+        listOpen = false;
+    }
+
     private void Update()
     {
         if (!TogglePressed()) return;
-        if (!listOpen && player != null && player.IsInputLocked) return;
+        if (!listOpen && AnyPlayerLocked()) return;
         if (taskListPanel == null) ResolveSceneUi();
         if (taskListPanel == null) return;
         listOpen = !listOpen;
         taskListPanel.SetActive(listOpen);
-        if (player != null) player.SetInputLocked(listOpen);
+        SetPlayersLocked(listOpen);
     }
 
     public bool UnlockTask(string id, string title, int target = 1)
@@ -166,11 +171,27 @@ public sealed class TaskListManager : MonoBehaviour
     private static bool TogglePressed()
     {
 #if ENABLE_INPUT_SYSTEM
-        var keyboardPressed = Keyboard.current != null && Keyboard.current.tabKey.wasPressedThisFrame;
-        var gamepadPressed = Gamepad.current != null && Gamepad.current.dpad.up.wasPressedThisFrame;
+        var keyboardPressed = Keyboard.current != null &&
+            (Keyboard.current.tabKey.wasPressedThisFrame || Keyboard.current.slashKey.wasPressedThisFrame);
+        var gamepadPressed = false;
+        foreach (var pad in Gamepad.all)
+            if (pad.dpad.up.wasPressedThisFrame) gamepadPressed = true;
         return keyboardPressed || gamepadPressed;
 #else
         return Input.GetKeyDown(KeyCode.Tab);
 #endif
+    }
+
+    private static bool AnyPlayerLocked()
+    {
+        foreach (var player in PlayerController.Instances)
+            if (player != null && player.IsPlaying && player.IsInputLocked) return true;
+        return false;
+    }
+
+    private static void SetPlayersLocked(bool locked)
+    {
+        foreach (var player in PlayerController.Instances)
+            if (player != null && player.IsPlaying) player.SetInputLocked(locked);
     }
 }

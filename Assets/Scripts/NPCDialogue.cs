@@ -49,6 +49,7 @@ public sealed class NPCDialogue : MonoBehaviour
     private IReadOnlyList<EpisodeDefinition.ConversationLine> activeConversation;
     private int activeLineIndex;
     private GameObject currentPlayer;
+    private PlayerController currentPlayerController;
     private bool conversationOpen;
     private Button advanceUiButton;
     private int lastAdvanceFrame = -1;
@@ -60,6 +61,8 @@ public sealed class NPCDialogue : MonoBehaviour
         body.gravityScale = 0;
         body.freezeRotation = true;
         GetComponent<BoxCollider2D>().isTrigger = false;
+        ResolveSceneUi();
+        if (dialoguePanel != null) dialoguePanel.SetActive(false);
     }
 
     private void Start()
@@ -90,7 +93,10 @@ public sealed class NPCDialogue : MonoBehaviour
     private void OnCollisionEnter2D(Collision2D collision)
     {
         if (!collision.gameObject.CompareTag("Player")) return;
+        var playerController = collision.gameObject.GetComponent<PlayerController>();
+        if (playerController == null || !playerController.IsPlaying) return;
         ResolveSceneUi();
+        var playerInventory = collision.gameObject.GetComponent<InventoryManager>();
         var npcId = string.IsNullOrWhiteSpace(episodeNpcId) ? gameObject.name : episodeNpcId;
         var usesInspectorQuest = unlocksTask;
         var hasEpisode = !usesInspectorQuest && EpisodeManager.Instance != null && EpisodeManager.Instance.HasEpisode(npcId);
@@ -102,10 +108,10 @@ public sealed class NPCDialogue : MonoBehaviour
             TaskListManager.Instance?.UnlockTask(taskId, taskTitle, taskTarget);
             var taskToComplete = string.IsNullOrWhiteSpace(advanceAfterTaskId) ? taskId : advanceAfterTaskId;
             var hasRequiredItem = !string.IsNullOrWhiteSpace(requiredItemId) &&
-                InventoryManager.Instance != null && InventoryManager.Instance.HasItem(requiredItemId);
+                playerInventory != null && playerInventory.HasItem(requiredItemId);
             if (!inspectorQuestFinished && hasRequiredItem)
             {
-                if (consumeRequiredItem) InventoryManager.Instance.RemoveItem(requiredItemId);
+                if (consumeRequiredItem) playerInventory.RemoveItem(requiredItemId);
                 TaskListManager.Instance?.CompleteTask(taskToComplete);
                 inspectorQuestFinished = true;
             }
@@ -114,9 +120,9 @@ public sealed class NPCDialogue : MonoBehaviour
         }
         else if (hasEpisode)
         {
-            displayedConversation = EpisodeManager.Instance.TalkTo(npcId, dialogue);
+            displayedConversation = EpisodeManager.Instance.TalkTo(npcId, dialogue, playerInventory);
         }
-        BeginConversation(displayedConversation, collision.gameObject);
+        BeginConversation(displayedConversation, collision.gameObject, playerController);
         if (!string.IsNullOrWhiteSpace(progressTaskIdOnTalk) && TaskListManager.Instance != null)
             TaskListManager.Instance.AddProgress(progressTaskIdOnTalk, progressAmountOnTalk);
     }
@@ -134,14 +140,16 @@ public sealed class NPCDialogue : MonoBehaviour
 
     private void BeginConversation(
         IReadOnlyList<EpisodeDefinition.ConversationLine> lines,
-        GameObject player)
+        GameObject player,
+        PlayerController playerController)
     {
         activeConversation = lines;
         activeLineIndex = 0;
         currentPlayer = player;
+        currentPlayerController = playerController;
         conversationOpen = activeConversation != null && activeConversation.Count > 0;
         if (!conversationOpen) return;
-        PlayerController.Instance?.SetInputLocked(true);
+        currentPlayerController?.SetInputLocked(true);
         if (dialoguePanel != null) dialoguePanel.SetActive(true);
         if (advanceButton != null) advanceButton.SetActive(true);
         DisplayActiveLine();
@@ -154,7 +162,10 @@ public sealed class NPCDialogue : MonoBehaviour
         var speaker = line.speaker == EpisodeDefinition.Speaker.Player && currentPlayer != null
             ? currentPlayer.name
             : gameObject.name;
-        dialogueText.text = $"{speaker}: {line.text}";
+        var character = currentPlayerController != null
+            ? currentPlayerController.Character
+            : PlayerCharacter.Bronch;
+        dialogueText.text = $"{speaker}: {line.ResolveText(character)}";
     }
 
     private void CloseConversation()
@@ -163,9 +174,11 @@ public sealed class NPCDialogue : MonoBehaviour
         conversationOpen = false;
         activeConversation = null;
         currentPlayer = null;
+        var playerToUnlock = currentPlayerController;
+        currentPlayerController = null;
         if (advanceButton != null) advanceButton.SetActive(false);
         if (dialoguePanel != null) dialoguePanel.SetActive(false);
-        PlayerController.Instance?.SetInputLocked(false);
+        playerToUnlock?.SetInputLocked(false);
     }
 
     private static IReadOnlyList<EpisodeDefinition.ConversationLine> SelectConversation(
@@ -233,15 +246,9 @@ public sealed class NPCDialogue : MonoBehaviour
         return null;
     }
 
-    private static bool AdvancePressed()
+    private bool AdvancePressed()
     {
-#if ENABLE_INPUT_SYSTEM
-        var keyboard = Keyboard.current;
-        var keyboardPressed = keyboard != null &&
-            (keyboard.eKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame);
-        return keyboardPressed || (Gamepad.current != null && Gamepad.current.buttonSouth.wasPressedThisFrame);
-#else
-        return Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space);
-#endif
+        return currentPlayerController != null &&
+            PlayerSlotInput.AttackPressed(currentPlayerController.PlayerSlot);
     }
 }

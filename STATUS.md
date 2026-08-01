@@ -1,13 +1,13 @@
 # Crooked Map Checkpoint Status
 
-**Checkpoint:** Episode 1 pre-production foundation  
+**Checkpoint:** ALPHA — Episode 1 playable foundation  
 **Date:** 1 August 2026
 
 ## Overall status
 
-The project is ready to begin implementing the first authored scene of Episode 1.
-Core movement, combat, health, tasks, inventory, pickups, NPC conversations, and
-data-driven episode progression compile together as one playable foundation.
+The project is parked as an Alpha checkpoint. Episode 1 has a playable authored scene
+with title selection, local one/two-player support, location boundaries/transitions,
+and the core combat, task, inventory, and conversation systems.
 
 ## Implemented
 
@@ -25,27 +25,40 @@ data-driven episode progression compile together as one playable foundation.
   of NPC sequences watching the same task ID.
 - Doofus proof conversation and saved Dialogue Button hookup.
 - Episode 1 scene content, Rake sprite, Cast source art, and Bronch/Pip script drafts.
+- Existing authored title Buttons now directly select one-player Bronch, one-player
+  Pip, or two players without changing any title text/layout. The generic Options/Back
+  hookup is ready when an `OPTIONS_SCREEN` panel is authored.
+- Two local Players have separate controls, health HUD placement, and inventories.
+- Player colliders ignore one another, preventing co-op pushing.
+- Generic location-volume markup provides room boundaries, fixed-size player-following
+  cameras, location-name arrival banners, and red exit/white location outlines.
+- Generic entrances and portals link authored locations by stable IDs, with a four-room
+  branching proof: Village Square independently links to Shop and Woods.
 - Living implementation and authoring documentation in `IMPLEMENTATION.md`.
+- Project asset audit completed: duplicate runtime artwork, unused templates, the
+  unused Input Actions asset/UI Toolkit theme, and the obsolete editor bootstrap
+  have been removed without leaving serialized GUID references.
 
 ## Controls
 
-- Move: WASD/arrows or left stick/D-pad.
-- Attack/dialogue advance: E/Space or gamepad south.
-- Toggle tasks: Tab or D-pad up.
-- Toggle inventory: I or gamepad north.
-- Close inventory: Escape or gamepad east.
-- Select inventory item: A/D, arrows, brackets, D-pad left/right, or shoulders.
+- Player 1: WASD, E/Space, Tab, I, and brackets.
+- Player 2: arrows, Enter/Right Ctrl, `/`, O, comma, and period.
+- Each gamepad: stick/D-pad, south action, D-pad-up tasks, north inventory,
+  east close, and shoulders/D-pad-left/right inventory selection.
 
 ## Validation
 
 - `dotnet build CrookedMap.sln --no-restore`: passes with 0 warnings and 0 errors.
-- Git diff whitespace check only reports Unity-authored empty YAML scalar spacing in
-  `Assets/Scenes/Episode 1.unity`; no source-code whitespace errors are present.
+- `TitleFlowProof`: passes title selection, player ownership/input, no pushing,
+  independent inventories, split/shared camera behaviour without zoom changes,
+  location/exit outlines, 2.5-second arrival-banner expiry, and hidden startup dialogue.
+- `LocationTransitionProof`: passes the generic branching four-room link proof.
+- `LocationSceneMarkupProof`: passes the saved Episode 1 location hierarchy and IDs.
 
 ## Known limitations / next checks
 
-- A Unity Play Mode pass is still required for visual layout, input feel, collision
-  timing, Dialogue Button interaction, and inventory scaling at target resolutions.
+- A manual Unity visual/play-feel pass is still required for target-resolution layout,
+  exact room/doorway marker placement, two-device assignment, and Dialogue Button feel.
 - Runtime progress is currently session-local; save/load persistence is not built.
 - Inventory selection is presentational and does not yet equip or actively use items.
 - Shared NPC reactions require the watched task to be unlocked before action progress

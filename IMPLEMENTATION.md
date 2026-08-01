@@ -14,28 +14,45 @@ This checkpoint contains the playable movement/combat loop, health and death, en
 - Short, episodic quests parodying classic fantasy RPG and rogue tropes.
 - Rooms are authored manually in Unity. Runtime scripts must not generate scenes or room layouts.
 - Prefer small components with one clear responsibility. Gameplay content should be configured in the Inspector or ScriptableObject assets rather than hard-coded.
+- Episodes are standalone content packages. Episode identity, dialogue, tasks, item
+  requirements, and location IDs are authored as data; adding an episode must not
+  require episode-specific branches in runtime code.
+- Prefer composition and encapsulated components. Runtime systems communicate through
+  stable component APIs and IDs rather than scene-object knowledge or bespoke scripts.
 
 ## Controls
 
-| Action | Keyboard | Gamepad |
-| --- | --- | --- |
-| Move | WASD or arrow keys | Left stick or D-pad |
-| Prepare/attack | Hold and release E or Space | Hold and release south button |
-| Toggle tasks | Tab | D-pad up |
-| Toggle inventory | I | North button (Y/Triangle) |
-| Close inventory | Escape | East button (B/Circle) |
-| Previous inventory item | A, left arrow, or `[` | D-pad left or left shoulder |
-| Next inventory item | D, right arrow, or `]` | D-pad right or right shoulder |
-| Restart after death | Attack, after one second | Attack, after one second |
+| Action | Player 1 keyboard | Player 2 keyboard | Each gamepad |
+| --- | --- | --- | --- |
+| Move | WASD | Arrow keys | Left stick or D-pad |
+| Prepare/attack/dialogue | E or Space | Enter or Right Ctrl | South button |
+| Toggle shared tasks | Tab | `/` | D-pad up |
+| Toggle own inventory | I | O | North button |
+| Close own inventory | Escape | Backspace | East button |
+| Previous inventory item | `[` | `,` | D-pad left or left shoulder |
+| Next inventory item | `]` | `.` | D-pad right or right shoulder |
+| Restart after death | Attack, after one second | Attack, after one second | South button |
 
 Movement stops while preparing an attack, attacking, recovering, viewing the task list,
 holding a conversation, or viewing the inventory.
+
+Controls poll the Input System devices directly. The project does not use a generated
+Input Actions asset.
 
 ## Runtime Components
 
 ### PlayerController
 
 Owns player movement, facing, attack timing, health, contact damage, death, restarting, and heart presentation.
+
+- Player-owned `Collider2D` pairs ignore one another, so Bronch and Pip can overlap and
+  pass without applying physics forces or pushing. Their collisions with the world,
+  enemies, pickups, exits, and location volumes remain enabled.
+- Movement is clamped to the current `PlayerLocationVolume` world bounds with the
+  Player collider extents as padding. The rendered line is therefore the playable
+  boundary, even while the volume's authoring collider is disabled. On session setup,
+  a Player inside no volume is assigned to the nearest authored location. The old
+  serialized min/max values are used only when the scene contains no locations.
 
 - Maximum health: 3 by default.
 - Attacks occur when the attack button is released.
@@ -56,18 +73,27 @@ Owns enemy health and damage feedback.
 
 Owns the player's collected quest items, current selection, and inventory overlay.
 
-- Items have a stable ID, display name, and short description.
+- Items have a stable ID, display name, short description, and optional sprite icon.
 - Duplicate item IDs are rejected.
 - Selection currently has no gameplay action.
 - `HasItem`, `AddItem`, and `RemoveItem` provide the inventory API.
+- Every Player owns a separate `InventoryManager`; pickups are added to the inventory
+  on the Player collider that collected them, and NPC handoffs inspect that same Player.
 - The inventory is hidden during play and toggled with I or gamepad north.
-- Opening it locks movement/combat. The same toggle, Escape, or gamepad east closes it.
+- Opening it locks movement/combat for its owner only. The same toggle, Escape, or
+  gamepad east closes it; the other Player remains controllable.
 - Its full-screen 320x180 virtual layout is inspired by *Minit*: black background,
   white `ITEMS` heading, a centered horizontal row of bordered slots, selected-item
   name, and a short description. The layout scales uniformly to the game view.
+- In two-player mode, an open inventory forces the cameras into private left/right
+  views and draws only inside its owner's half. Both inventories can be open and
+  operated independently; neither inventory obscures or locks the other Player's view.
+- Each slot displays the `SpriteRenderer.sprite` captured from the collected pickup
+  GameObject, preserving the sprite's aspect ratio. A one-letter mark is used only
+  when the pickup has no SpriteRenderer or assigned sprite.
 - The overlay can open while empty and displays an explicit empty-state message.
-- Blocking overlays are mutually exclusive: inventory cannot open while another
-  system has locked Player input, and the task list cannot open over inventory.
+- An inventory cannot open while another system has locked its owner, and the shared
+  task list cannot open over either Player's inventory.
 
 The Player prefab requires one `InventoryManager` component.
 
@@ -76,7 +102,8 @@ The Player prefab requires one `InventoryManager` component.
 Represents an item placed manually in a scene.
 
 - Converts its Collider2D to a trigger.
-- Adds its ID, name, and description to `InventoryManager` when touched by the Player.
+- Adds its ID, name, description, and current GameObject sprite to `InventoryManager`
+  when touched by the Player.
 - Can complete a task when collected.
 - Disables its GameObject after successful collection.
 
@@ -88,6 +115,9 @@ Owns collision-based NPC interaction and dialogue presentation.
 - Display format is `GameObjectName: dialogue`.
 - Dialogue opens when the Player bumps the NPC and closes after its final line or
   when the Player and NPC stop colliding.
+- The shared Dialogue panel is hidden during `NPCDialogue.Awake`, before the first
+  rendered frame. Collisions from visible but uncontrolled pre-title Players are
+  ignored, so dialogue cannot begin until a title choice enables that Player.
 - Dialogue stages support ordered conversations containing both NPC and Player lines.
 - The first line appears on contact. Press gamepad A (button south), E, or Space to
   advance one line. Advancing past the final line closes the conversation.
@@ -122,6 +152,166 @@ KILL RATS
 ### EpisodeDefinition and EpisodeManager
 
 Provide data-driven, multi-stage episode progression through ScriptableObject assets under `Assets/Resources/Episodes`.
+
+Each Episode asset owns its `episodeId`, season number, episode number, display title,
+and NPC sequences. The title screen reads this metadata rather than hard-coding an
+episode. A new episode should be a new scene plus Episode asset using the same generic
+runtime components.
+
+### GameSessionManager
+
+Owns the generic title/session flow on the existing `TITLE_SCREEN` UI.
+
+- Leaves every authored title label, font, size, and layout unchanged.
+- Binds the authored Unity UI Buttons named `1 player Bronch`, `1 player Pip`, and
+  `2 player`; no menu text or buttons are generated at runtime.
+- Authored Bronch/Pip GameObjects remain visible, collidable, and physically simulated
+  from scene start. Before a title choice, neither accepts Player input. A one-player
+  choice enables controls/HUD/inventory only for the chosen character; the other stays
+  visibly in the scene but uncontrolled. Two-player mode enables both. The session flow
+  never deactivates, hides, destroys, or moves the authored Player roots.
+- Selection clears the input guard immediately unless that Player's action button is
+  physically held during the click; this prevents the chosen character from remaining
+  movement-suppressed after the title closes.
+- Players and the session composition root are scene-scoped. They never call
+  `DontDestroyOnLoad`, so Bronch/Pip remain in the authored episode scene hierarchy
+  and a newly loaded standalone episode receives a fresh session.
+- `Assets/Editor/TitleFlowProof.cs` is an executable Play Mode smoke test for this
+  contract. It verifies the real scene, authored Buttons, both one-player choices,
+  and two-player activation including physics/render/inventory state and slot assignment.
+- The one-player buttons directly choose the character and select its per-character
+  dialogue variants. The two-player button assigns Bronch to Player 1 and Pip to
+  Player 2.
+- Unity's `EventSystem` selects `1 player Bronch` initially, so the authored Button
+  navigation supports controller/keyboard as well as pointer clicks.
+- If an authored `OPTIONS_SCREEN` panel and `Options`/`Back` Buttons exist, they are
+  connected automatically without altering their text.
+- Activates/configures the authored Bronch/Pip Player prefab instances; it does not
+  generate episode rooms or content.
+
+### PlayerLocationVolume and multiplayer cameras
+
+`PlayerLocationVolume` is the generic authoring marker for rooms/locations. It contains
+only a stable `locationId`; it has no knowledge of episode plots, cameras, or NPCs.
+`MultiplayerCameraController` compares the active Players' current IDs:
+
+- matching IDs: one shared camera frames both Players;
+- different IDs: two cameras use left/right split screen;
+- returning to the same ID: the view merges back into one camera.
+
+Cameras follow the active Player in one-player mode. In two-player shared view, the
+camera follows the Players' midpoint; in split view, each camera follows its assigned
+Player directly without interpolation lag. Camera `orthographicSize` is captured from
+the authored main camera and remains
+constant when selecting two-player mode, separating/reuniting Players, or opening an
+inventory. Multiplayer never zooms based on Player separation or location size.
+
+### LocationEntrance, LocationPortal, and LocationTransitionService
+
+These generic components connect authored locations without episode-specific code:
+
+- `LocationEntrance` gives an arrival point a unique, episode-qualified `entranceId`,
+  a destination `locationId`, and an optional local arrival offset.
+- `LocationPortal` turns its `Collider2D` into a trigger and stores only the destination
+  entrance ID plus a short retrigger delay.
+- `LocationTransitionService` indexes all active entrances in the scene. When an active
+  Player enters a portal, it moves only that Player to the destination, immediately
+  updates the Player's location ID, and briefly guards against bounce-back.
+- Missing destination IDs fail without moving the Player and produce a warning.
+  Duplicate entrance IDs produce an error because entrance IDs must be unique per scene.
+- The service is scene-scoped and generic. It is created automatically and has no room,
+  quest, episode, character, or plot-specific branches.
+
+#### Marking up locations
+
+For every independently viewable room or area in an episode scene:
+
+1. Create an empty GameObject under a scene organization parent such as `LOCATIONS`.
+2. Name it descriptively, for example `Location_CrookedMap_Interior`.
+3. Add a `BoxCollider2D` or `PolygonCollider2D` covering the playable area or doorway
+   entry region. `PlayerLocationVolume` automatically makes it a trigger.
+4. Add `PlayerLocationVolume` and set `Location Id` to a stable, episode-qualified ID,
+   for example `EP01_CROOKED_MAP` or `EP01_VILLAGE_SQUARE`.
+5. Ensure every route into a room crosses its marker. Overlapping markers should be
+   avoided because the most recently entered marker wins.
+6. Give connected spaces the same ID when they should remain in one shared camera;
+   give them different IDs only when separating Players should split the view.
+7. Test both directions with two Players: crossing apart must split once their IDs
+   differ, and reuniting must merge once both report the same ID.
+
+Location IDs are data, not code. Never add an `if (episode...)`, room name, or quest
+condition to `MultiplayerCameraController`. Special camera behavior, if later needed,
+should be another reusable component/configuration asset composed with the location
+marker rather than a bespoke episode script.
+
+#### Linking two locations
+
+To link the Pub exit to Village Square:
+
+1. In Village Square, create an empty child at the point where the Player should arrive.
+2. Add `LocationEntrance`, set `Entrance Id` to `EP01_SQUARE_FROM_PUB`, and set
+   `Location Id` to `EP01_VILLAGE_SQUARE`.
+3. In the Pub doorway, add a `BoxCollider2D` covering the threshold and add
+   `LocationPortal`.
+4. Set the portal's `Destination Entrance Id` to `EP01_SQUARE_FROM_PUB`.
+5. For the return trip, create a separate Pub entrance such as `EP01_PUB_FROM_SQUARE`
+   and a Square portal targeting it. Links are deliberately directional, so one-way
+   doors use one portal and ordinary doors use a portal/entrance pair in each direction.
+6. Keep each entrance arrival point just beyond its destination portal trigger. The
+   retrigger delay is a safety guard, not a replacement for clear doorway markup.
+
+`Assets/Editor/LocationTransitionProof.cs` builds a temporary four-room fixture in
+which Village Square owns two distinct exits. It executes
+`Pub -> Village Square -> Shop -> Village Square -> Woods -> Pub`, proving that one
+location can link independently to multiple destinations. It verifies portal ownership,
+distinct destination IDs, every arrival position and location ID, then verifies that a
+missing link cannot move the Player. The fixture exists only during the proof;
+production rooms remain manually authored in episode scenes.
+
+Episode 1 now contains the prepared `LOCATIONS/PUB`, `VILLAGE_SQUARE`, `SHOP`, and
+`WOODS` hierarchy with all volume IDs, entrance IDs, and portal destination IDs filled.
+Its new volume and portal `BoxCollider2D` components are intentionally disabled because
+the four room roots have not yet been positioned over their artwork. For each room:
+
+1. Move the room root or its marker children into the correct world area.
+2. Resize `LOCATION_*` to cover the playable area.
+3. Put each `ENTRANCE_*` just beyond its matching doorway.
+4. Put each `EXIT_*` across its doorway threshold.
+5. Enable the `BoxCollider2D` on that room's `LOCATION_*` and `EXIT_*` objects only
+   after those positions are correct.
+
+`Assets/Editor/LocationSceneMarkupProof.cs` validates the saved Episode 1 hierarchy,
+component types, disabled authoring colliders, and every configured ID.
+
+With Scene-view Gizmos enabled, location authoring markers use a consistent legend:
+
+- cyan wire circle: a `LocationEntrance` arrival position;
+- red wire box: a `LocationPortal` exit trigger;
+- green wire box: a `PlayerLocationVolume` room boundary.
+
+The custom red and green bounds are drawn from their `Collider2D` geometry even when
+the collider itself is disabled during layout.
+
+At runtime, every `PlayerLocationVolume` also owns a thin white, looped `LineRenderer`
+that traces its `BoxCollider2D` or first `PolygonCollider2D` path. It is generated by
+the reusable location component, remains visible when the authoring collider is
+disabled, and uses sorting order 10 by default. `RefreshRuntimeOutline()` reapplies the
+geometry if another generic runtime system changes the collider shape.
+
+At runtime, every `LocationPortal` similarly owns a red, looped `LineRenderer` matching
+its exit `BoxCollider2D`, with sorting order 11 by default. It stays visible when the
+trigger collider is disabled, and `RefreshRuntimeOutline()` reapplies its geometry if
+the exit is resized at runtime.
+
+Each location has an optional Inspector `displayName`. When blank, the generic fallback
+turns its ID into title case, for example `EP01_VILLAGE_SQUARE` becomes `Village Square`.
+On initial session placement and whenever a Player changes location, that Player sees
+the name in a black-and-white banner for 2.5 unscaled seconds. A shared camera uses one
+shared-screen position; split-screen banners are constrained to their owner's half.
+`PlayerController.Update` clears both banner text and visibility state after 2.5
+unscaled seconds; pre-title preparation also clears any pending banner immediately.
+Repeated location assignments can update the name but cannot extend an already-visible
+banner's original deadline, preventing overlapping location markers from keeping it on.
 
 Episode stages can:
 
@@ -237,6 +427,13 @@ The player does not need to open or select the Rake before handing it over.
 ## Relevant Files
 
 - `Assets/Scripts/PlayerController.cs`
+- `Assets/Scripts/PlayerProfile.cs`
+- `Assets/Scripts/GameSessionManager.cs`
+- `Assets/Scripts/PlayerLocationVolume.cs`
+- `Assets/Scripts/LocationEntrance.cs`
+- `Assets/Scripts/LocationPortal.cs`
+- `Assets/Scripts/LocationTransitionService.cs`
+- `Assets/Scripts/MultiplayerCameraController.cs`
 - `Assets/Scripts/EnemyBehaviour.cs`
 - `Assets/Scripts/InventoryManager.cs`
 - `Assets/Scripts/QuestItemPickup.cs`
@@ -244,10 +441,25 @@ The player does not need to open or select the Rake before handing it over.
 - `Assets/Scripts/TaskListManager.cs`
 - `Assets/Scripts/EpisodeDefinition.cs`
 - `Assets/Scripts/EpisodeManager.cs`
-- `Assets/Editor/PrototypeSceneSetup.cs`
+
+## Asset organization
+
+- Runtime-loaded Player, sword, and heart artwork lives only under
+  `Assets/Resources`; duplicate copies outside Resources are intentionally removed.
+- Enemy and NPC prefab sprites come from `Assets/SourceArt/Cast.svg`.
+- Scene-specific pickup artwork, currently the Rake, lives under `Assets/Sprites`.
+- Episode data lives under `Assets/Resources/Episodes`.
+- The project contains only the authored `Episode 1` scene; unused URP scene-template
+  assets and the unused UI Toolkit theme are removed.
+- Prefabs and episode assets are now authored directly. The obsolete automatic editor
+  bootstrap/configuration script is removed so opening Unity cannot mutate content.
 
 ## Current Architectural Notes
 
-- Manager singletons provide a lightweight prototype-level service locator. Replace these with injected references or a small game-session composition root if the project grows.
-- Avoid adding quest-specific branches to player, NPC, or inventory scripts. Add reusable data fields and typed component APIs instead.
+- `GameSessionManager` is the session composition root. Per-player state lives on each
+  Player; only genuinely shared world state (episode/task progress) uses a shared service.
+- Avoid adding quest-, room-, or episode-specific branches to runtime systems. Add
+  reusable components, Episode fields, conversation variants, and stable IDs instead.
+- Bronch/Pip dialogue differences are authored on each `ConversationLine` through the
+  optional `bronchText` and `pipText` fields; `text` remains the common fallback.
 - Runtime state is currently session-only. Saving/loading has not yet been implemented.

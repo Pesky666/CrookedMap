@@ -12,8 +12,33 @@ Pip is the playable character in this version. The player hears her private obse
 
 Rain worries at the tavern windows. DAVE THE BARMAID, a huge bearded man in an immaculate dress, polishes a spotless tankard. PIP sits at the bar with breakfast and a small pile of unpaid bills.
 
+BRAVE SIR BISCUIT, a small and extravagantly fluffy orange cat, sleeps on the warmest chair.
+
 **PIP (THOUGHT)**  
 The Crooked Map was quiet. Quiet was good. Quiet rarely had teeth.
+
+Above the fireplace hangs a smoke-darkened portrait of a woman in a pointed hat. Someone has turned it to face the wall.
+
+**BRONCH**  
+Who's that meant to be?
+
+Pip turns the portrait farther toward the wall.
+
+**PIP**  
+Nobody. The Witch. She built the fireplace, cursed the western wood and vanished years ago.
+
+**DAVE THE BARMAID**  
+She didn't curse the—
+
+Pip drops a spoon. The CLATTER cuts him off.
+
+**PIP**  
+Terrible curse. Very boring. No surviving relatives.
+
+Dave the Barmaid and Pip exchange a look.
+
+**PIP (THOUGHT)**  
+The first lie of the day is always the hardest. After that they form a queue.
 
 The front door bursts open. BRONCH charges inside wearing a saucepan as a helmet. Water streams from his cloak.
 
@@ -191,6 +216,19 @@ Perfect. You're completely unqualified.
 
 The tavern door unlocks.
 
+Dave the Goblin stamps a tiny document beside Brave Sir Biscuit. The cat presses one paw into the ink without waking.
+
+**BRONCH**  
+What's that?
+
+**DAVE THE GOBLIN**  
+His Hero Licence renewal.
+
+Bronch stares at the cat.
+
+**PIP (THOUGHT)**  
+The day became complicated in a new and unnecessary way.
+
 ---
 
 ## Crooked Wood
@@ -325,6 +363,28 @@ Bronch draws his sword.
 
 **PIP (THOUGHT)**  
 I had the answer. Unfortunately, Bronch had a sword.
+
+---
+
+## Dungeon — The Underbarrel
+
+Beyond the picnic clearing, old brewery steps descend beneath Crooked Wood. A stone arch announces:
+
+> **THE UNDERBARREL**  
+> Deliveries, royalty and damp adventurers.
+
+**PIP (THOUGHT)**  
+We had walked through an entire forest to reach a cellar. This felt like the sort of planning Bronch admired.
+
+The dungeon has three short rooms:
+
+1. **Tap Room:** Pip redirects a loose barrel onto two floor switches.
+2. **Cold Store:** she dodges apologetic slimes and pulls three corks to drain the passage.
+3. **Accounts Cellar:** she rings a lunch bell, stopping a moving platform for its legally required break.
+
+Every puzzle recombines an interaction already learned outdoors. The final door opens onto the Barrel Court.
+
+Brave Sir Biscuit waits on a perch beyond every obstacle. In the Accounts Cellar, he sleeps on the moving platform without opening his eyes.
 
 ---
 
@@ -475,6 +535,32 @@ Fortunately, I can reclassify it as management.
 STAMP.
 
 The Barrel King calms.
+
+The Barrel King refuses to retrace the woodland route. He crashes through a cracked cellar wall and rolls along a short tunnel. Pip and Bronch follow.
+
+At the end stands a familiar little door. The Barrel King knocks it open from behind.
+
+Before it opens, Brave Sir Biscuit squeezes through a tiny cat flap, stretches and disappears into the tavern.
+
+**PIP (THOUGHT)**  
+The cat had known all along. This was irritating, but not surprising.
+
+They emerge beneath the stairs inside The Crooked Map. On the tavern side, the door bears a large sign:
+
+> **DEFINITELY NOT A DUNGEON**
+
+Dave the Barmaid waits with two bowls of stew.
+
+**DAVE THE BARMAID**  
+There you are. I wondered when you'd find the short way.
+
+**PIP**  
+You knew this was here?
+
+**DAVE THE BARMAID**  
+It says so on the door.
+
+> **SHORTCUT UNLOCKED: THE UNDERBARREL**
 
 ---
 

@@ -23,6 +23,11 @@ public sealed class EpisodeManager : MonoBehaviour
         ReloadDefinitions();
     }
 
+    private void OnDisable()
+    {
+        if (Instance == this) Instance = null;
+    }
+
     public void ReloadDefinitions()
     {
         loadedEpisodes.Clear();
@@ -32,7 +37,10 @@ public sealed class EpisodeManager : MonoBehaviour
             if (episode != null && !loadedEpisodes.Contains(episode)) loadedEpisodes.Add(episode);
     }
 
-    public IReadOnlyList<EpisodeDefinition.ConversationLine> TalkTo(string npcId, string fallbackDialogue)
+    public IReadOnlyList<EpisodeDefinition.ConversationLine> TalkTo(
+        string npcId,
+        string fallbackDialogue,
+        InventoryManager inventory)
     {
         if (!TryFindSequence(npcId, out var episode, out var sequence) || sequence.stages.Count == 0)
             return CreateFallbackConversation(fallbackDialogue);
@@ -46,11 +54,11 @@ public sealed class EpisodeManager : MonoBehaviour
 
         var requiresItem = !string.IsNullOrWhiteSpace(stage.requiredItemId);
         var hasRequiredItem = !requiresItem ||
-            (InventoryManager.Instance != null && InventoryManager.Instance.HasItem(stage.requiredItemId));
+            (inventory != null && inventory.HasItem(stage.requiredItemId));
 
         if (requiresItem && hasRequiredItem)
         {
-            if (stage.consumeRequiredItem) InventoryManager.Instance.RemoveItem(stage.requiredItemId);
+            if (stage.consumeRequiredItem) inventory.RemoveItem(stage.requiredItemId);
             if (!string.IsNullOrWhiteSpace(stage.advanceAfterTaskId))
                 TaskListManager.Instance?.CompleteTask(stage.advanceAfterTaskId);
         }
@@ -72,7 +80,7 @@ public sealed class EpisodeManager : MonoBehaviour
 
             requiresItem = !string.IsNullOrWhiteSpace(stage.requiredItemId);
             hasRequiredItem = !requiresItem ||
-                (InventoryManager.Instance != null && InventoryManager.Instance.HasItem(stage.requiredItemId));
+                (inventory != null && inventory.HasItem(stage.requiredItemId));
         }
 
         return stage.conversation != null && stage.conversation.Count > 0
