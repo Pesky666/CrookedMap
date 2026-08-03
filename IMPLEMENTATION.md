@@ -2,6 +2,33 @@
 
 This is the living implementation guide for the Unity 6 prototype. Update it whenever gameplay architecture, controls, scene requirements, or authoring workflows change.
 
+## Contents
+
+- [Version Status](#version-status)
+- [Design Direction](#design-direction)
+- [Controls](#controls)
+- [Runtime Components](#runtime-components)
+  - [PlayerController](#playercontroller)
+  - [EnemyBehaviour](#enemybehaviour)
+  - [PushableObject2D](#pushableobject2d)
+  - [InventoryManager](#inventorymanager)
+  - [QuestItemPickup](#questitempickup)
+  - [ArmWrestleOpponent](#armwrestleopponent)
+  - [NPCDialogue](#npcdialogue)
+  - [TaskListManager](#tasklistmanager)
+  - [EpisodeDefinition and EpisodeManager](#episodedefinition-and-episodemanager)
+  - [GameSessionManager](#gamesessionmanager)
+  - [PlayerLocationVolume and multiplayer cameras](#playerlocationvolume-and-multiplayer-cameras)
+  - [LocationEntrance, LocationPortal, and LocationTransitionService](#locationentrance-locationportal-and-locationtransitionservice)
+  - [Location dialogue triggers](#location-dialogue-triggers)
+  - [Authoring one action with several NPC reactions](#authoring-one-action-with-several-npc-reactions)
+- [UI Hierarchy](#ui-hierarchy)
+- [Creating the Rake Quest on NPC_1](#creating-the-rake-quest-on-npc_1)
+- [Tags and Physics](#tags-and-physics)
+- [Relevant Files](#relevant-files)
+- [Asset organization](#asset-organization)
+- [Current Architectural Notes](#current-architectural-notes)
+
 ## Version Status
 
 **MVP checkpoint — 31 July 2026**
@@ -55,7 +82,28 @@ Owns player movement, facing, attack timing, health, contact damage, death, rest
   serialized min/max values are used only when the scene contains no locations.
 
 - Maximum health: 3 by default.
+- Health uses the authored Canvas `Image` objects: `Bronch_Heart_1` through `_3` and
+  `Pip_Heart_1` through `_3` (the legacy `Heart_1` through `_3` names are also
+  recognised for Pip). A lost health point swaps that image to the `HeartEmpty` sprite;
+  restoring health restores its authored full-heart sprite.
+- Each Player owns a separate gold total shown by the `CoinCount` text in that Player's
+  HUD. A world object named `COIN`, with a Collider2D, awards one gold to the Player who
+  touches it and is destroyed. The name-based hook keeps coins scene-authored with no
+  bespoke episode code. It plays the replaceable `Assets/Resources/SFX/CoinPickup.ogg`
+  asset; swap that file for another Unity-supported clip with the same base name to
+  change the pickup sound without code changes. The sound is a non-positional one-shot
+  on the collecting Player, so it remains audible regardless of camera distance. The bundled clip is Kenney's CC0
+  `powerUp1.ogg`; see `Assets/Resources/SFX/LICENSE.md` for provenance.
 - Attacks occur when the attack button is released.
+- Each Player uses its authored `Sword` child `SpriteRenderer`; no sword GameObject or
+  renderer is created at runtime. Its current sprite is the attack sprite, so replacing
+  the child or its artwork in the prefab/scene works offline without code changes.
+- A swing moves that authored Sword outward from its authored local start position, then
+  flashes `SwordGone` at full reach. Left-facing swings mirror both the authored Sword
+  child transform and its start offset, so they begin and travel left. Upward swings
+  mirror the authored vertical start offset for the same reason. The Player keeps their
+  current walk-facing sprite while attacking; `Resources/SFX/SwordSwipe.wav` plays at
+  swing start.
 - The normal sword sprite is followed briefly by `SwordGone.png`.
 - Enemy collision blocks movement and causes contact damage.
 - Death displays the Canvas child named `Death`.
@@ -68,6 +116,23 @@ Owns enemy health and damage feedback.
 - `TakeDamage(int)` reduces health.
 - Flashes when hit and disappears on death.
 - May progress a configured task on death.
+
+### PushableObject2D
+
+Makes an authored dynamic `Rigidbody2D` behave like a heavy floor object that Players
+push through ordinary collision contact. It requires no additional input action.
+
+- Gravity is disabled and rotation is frozen automatically.
+- Mass and linear damping make the initial push feel heavy.
+- Linear velocity is capped by `Maximum Push Speed`, so a crate moves more slowly than
+  either Player even when pushed continuously.
+- Continuous collision detection prevents a pushed crate passing through thin walls.
+- By default, each pushable binds to the smallest `PlayerLocationVolume` containing
+  its starting position and clamps against that volume using its own collider extents.
+  This prevents Players pushing a crate beyond the room outline. Disable
+  `Clamp To Starting Location` only for an object intentionally moved between rooms.
+- Add the component to any GameObject with a non-trigger `Collider2D` and
+  `Rigidbody2D`. The `Crate` prefab is configured with it by default.
 
 ### InventoryManager
 
@@ -107,6 +172,33 @@ Represents an item placed manually in a scene.
 - Can complete a task when collected.
 - Disables its GameObject after successful collection.
 
+### ArmWrestleOpponent
+
+Reusable NPC mini-game component for a one-coin arm-wrestle gamble.
+
+- Add it to an NPC and enable `Arm Wrestles`; it takes interaction priority over
+  `NPCDialogue` on that object.
+- Bumping the NPC reuses the normal `Dialogue` panel for its choice. Its authored button
+  becomes `SURE!`, and a matching temporary `NOT A CHANCE` button is created beside it;
+  attack (`E`/Space or gamepad south) and Escape/backspace/gamepad east remain equivalent
+  keyboard/controller shortcuts.
+- During a five-second round, both power bars begin empty. Mash attack to fill the Player
+  bar on the left before the opponent fills the right bar. The winner receives one coin;
+  the loser spends one. Both bars drain quickly when not pressed. The opponent uses
+  irregular simulated mashes and the same drain, making the display read as a contest;
+  the final 15% drains faster, so finishing requires several quick presses.
+- Each Player may gamble at most three times per scene run. A Player's second and third
+  bouts increase OldBill's mash speed and power, while the Player's own configurable arm
+  fatigue continues to lower their gain. The baseline drain is intentionally demanding;
+  every successive bout is harder than the last.
+- Only one arm-wrestle may run at a time. The only custom rendering is the pair of power
+  bars over the challenging Player's viewport; their fill is anchored flush to the frame
+  base, while the choice and outcome stay in Dialogue.
+- A bout temporarily overrides location music with `Komiku - Disco Cat`; when it ends,
+  the challenging Player's location theme resumes. Every successful Player mash plays
+  `Resources/SFX/Hit6.wav`; a win plays the existing `CoinPickup` sound. The existing
+  death-ending music override remains higher priority than the temporary arm-wrestle theme.
+
 ### NPCDialogue
 
 Owns collision-based NPC interaction and dialogue presentation.
@@ -131,7 +223,7 @@ Owns collision-based NPC interaction and dialogue presentation.
 - The Inspector `Conversation` and `Completed Conversation` lists provide the same
   multi-speaker behavior for simple quests. Empty lists retain compatibility with
   the existing single-line `Dialogue` and `Completed Dialogue` fields.
-- An Inspector Quest can unlock a task, require an inventory item, consume it automatically, and switch to completed dialogue.
+- An Inspector Quest can unlock a task, require an inventory item, consume it automatically, and switch to completed dialogue. Its completion acknowledgement is one-shot by default, so a finished quest NPC becomes silent after that line; enable `Repeat Completed Dialogue` when an NPC should keep repeating their post-quest response.
 - When `Unlocks Task` is enabled, the Inspector Quest takes priority over an Episode asset for that NPC.
 
 ### TaskListManager
@@ -196,7 +288,7 @@ only a stable `locationId`; it has no knowledge of episode plots, cameras, or NP
 `MultiplayerCameraController` compares the active Players' current IDs:
 
 - matching IDs: one shared camera frames both Players;
-- different IDs: two cameras use left/right split screen;
+- different IDs: two cameras use left/right split screen with a black centre divider;
 - returning to the same ID: the view merges back into one camera.
 
 Cameras follow the active Player in one-player mode. In two-player shared view, the
@@ -312,6 +404,31 @@ shared-screen position; split-screen banners are constrained to their owner's ha
 unscaled seconds; pre-title preparation also clears any pending banner immediately.
 Repeated location assignments can update the name but cannot extend an already-visible
 banner's original deadline, preventing overlapping location markers from keeping it on.
+
+Each `PlayerLocationVolume` has a `Theme Tune` `AudioClip` slot. The shared
+`LocationMusicDirector` uses the scene GameObject named `MUSIC` as its single 2D looping
+audio source. Assign the same clip to adjoining locations to preserve its current play
+position: asking for a clip already playing leaves it untouched. In two-player mode the
+most recently entered location supplies the shared theme. If either Player dies, the
+director immediately replaces the theme with looping `Resources/Music/Komiku - Ending`.
+The ending override remains active for the current scene session.
+
+### Location dialogue triggers
+
+Add `LocationDialogueTrigger` to any child of a location and size its required
+`BoxCollider2D` to the desired area. It is a yellow wire-box gizmo in the editor. Its
+Inspector `Sentence` field is shown through the normal `Dialogue` panel when either
+Player enters; all active Players are movement-locked until either Player uses their
+normal attack/advance button, or the Dialogue button itself, to close it. `Play Once`
+prevents repeat prompts during the current run.
+The current `FOREST SHRINE` example uses `EP01_FOREST_SHRINE`, a `SHRINE_MEMORY_TRIGGER`
+with `I REMEMBER THIS PLACE.`, and reciprocal Woods entrance/exit IDs. It is ordinary
+location data, not a special-case script.
+
+For a location-wide first-arrival line with no physical box, use the
+`PlayerLocationVolume` Inspector `First Entry Sentence`. It fires once per scene run
+when a Player enters that location (including through a portal), reuses Dialogue, and
+locks all active Players until either Player advances it.
 
 Episode stages can:
 
@@ -455,6 +572,25 @@ The player does not need to open or select the Rake before handing it over.
   bootstrap/configuration script is removed so opening Unity cannot mutate content.
 
 ## Current Architectural Notes
+
+### Runtime authoring audit
+
+The project now prefers authored scene/prefab children and Inspector references over
+runtime creation. The Player Sword has been moved to that model. The following remaining
+runtime fallbacks are intentional but should be replaced with authored equivalents when
+their objects become stable:
+
+- `Game Session`, `Location Transitions`, `MUSIC`, and the temporary location-dialogue
+  controller can still be created if their scene roots are absent.
+- Two-player mode creates a secondary camera if no authored Player 2 camera is supplied.
+- Arm wrestling clones the normal Dialogue button for `NOT A CHANCE`; author that second
+  button in the Dialogue panel when its final layout is settled.
+- Location/exit `LineRenderer`s, Player audio sources, and visual materials self-create
+  when missing. Add the authored components to their prefabs/roots to remove those
+  fallbacks.
+- Name-based UI lookups (`Dialogue`, `BUTTON`, `CoinCount`, heart images) remain for
+  backward compatibility. Inspector references are the next decoupling step once the UI
+  hierarchy is final.
 
 - `GameSessionManager` is the session composition root. Per-player state lives on each
   Player; only genuinely shared world state (episode/task progress) uses a shared service.

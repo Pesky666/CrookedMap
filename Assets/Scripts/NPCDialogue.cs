@@ -32,6 +32,8 @@ public sealed class NPCDialogue : MonoBehaviour
     [Tooltip("Optional inventory item automatically handed over when the player bumps this NPC.")]
     [SerializeField] private string requiredItemId;
     [SerializeField] private bool consumeRequiredItem = true;
+    [Tooltip("When disabled, the quest-completion acknowledgement is shown once, then this NPC is silent.")]
+    [SerializeField] private bool repeatCompletedDialogue;
 
     [Header("Episode Asset (Optional)")]
     [SerializeField] private string episodeNpcId;
@@ -46,6 +48,7 @@ public sealed class NPCDialogue : MonoBehaviour
     [SerializeField] private GameObject advanceButton;
 
     private bool inspectorQuestFinished;
+    private bool completedDialogueShown;
     private IReadOnlyList<EpisodeDefinition.ConversationLine> activeConversation;
     private int activeLineIndex;
     private GameObject currentPlayer;
@@ -93,6 +96,7 @@ public sealed class NPCDialogue : MonoBehaviour
     private void OnCollisionEnter2D(Collision2D collision)
     {
         if (!collision.gameObject.CompareTag("Player")) return;
+        if (GetComponent<ArmWrestleOpponent>()?.ArmWrestles == true) return;
         var playerController = collision.gameObject.GetComponent<PlayerController>();
         if (playerController == null || !playerController.IsPlaying) return;
         ResolveSceneUi();
@@ -116,7 +120,11 @@ public sealed class NPCDialogue : MonoBehaviour
                 inspectorQuestFinished = true;
             }
             if (inspectorQuestFinished)
+            {
+                if (completedDialogueShown && !repeatCompletedDialogue) return;
                 displayedConversation = SelectConversation(completedConversation, completedDialogue);
+                completedDialogueShown = true;
+            }
         }
         else if (hasEpisode)
         {

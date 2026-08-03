@@ -32,7 +32,7 @@ This is a tiny game, not a full television season translated literally into six 
 | Charge boss | Barrel King, Bureau Dragon head, giant gull, Sad Dragon |
 | Interaction puzzle | Ring bell, stamp form, play note, return object, choose dialogue prop |
 | NPC base face | Hair, hat, beard, glasses, palette and costume overlays create different identities |
-| Brave Sir Biscuit | One cat model; fixed perches, one walk cycle, one paw-swipe and one heroic idle |
+| Brave Sir Scruffles | One cat model; fixed perches, one walk cycle, one paw-swipe and one heroic idle |
 
 If a scene requires a new system, rewrite the scene around a door, carried prop, dialogue choice, trigger volume or existing enemy state.
 
@@ -52,7 +52,7 @@ Once unlocked, it becomes a permanent shortcut into The Underbarrel. Later episo
 
 Implementation requires one door flag, one dungeon scene and prop/lighting variants—not multiple dungeons.
 
-Brave Sir Biscuit's cat flap is built into the secret door. He uses it from the beginning, but the player cannot follow. During the shortcut reveal, he emerges from the dungeon side before the door opens, proving that he has known the short route all along.
+Brave Sir Scruffles' cat flap is built into the secret door. He uses it from the beginning, but the player cannot follow. During the shortcut reveal, he emerges from the dungeon side before the door opens, proving that he has known the short route all along.
 
 ### Minimum shippable version
 
@@ -69,29 +69,53 @@ The six episode titles can still appear as chapter cards even when the middle th
 
 The Witch is Pip's mother.
 
-Pip knows it. Dave the Barmaid knows it. Pip believes nobody else does. In fact, several people know different parts of the story, but each assumes that Pip is hiding a different scandal.
+Pip does **not** know it. She believes her mother, Mara, died during the original Witchseason and privately blames the Witch for that death. Dave the Barmaid, the Witch and Brave Sir Scruffles know the truth. Several other people possess fragments without understanding what they mean.
 
 There are an improbable number of unrelated Daves in this world, especially among the recurring tavern and quest cast. It is an unexplained comic pattern, not a universal law. Pip, Bronch, the Witch and many other people have other names. Nobody comments on the abundance of Daves.
 
 The season uses classic farce architecture:
 
-1. **A dangerous secret:** Pip is the Witch's daughter.
-2. **A reasonable fear:** Pip thinks people will blame her for her mother's magic.
-3. **A small lie:** Pip claims she has no connection to the Witch.
-4. **Maintenance lies:** every episode forces Pip to explain new evidence.
+1. **A dangerous secret:** the Witch is Pip's supposedly dead mother.
+2. **A reasonable fear:** Dave the Barmaid believes the truth will destroy Pip's memory of her mother and make her feel abandoned twice.
+3. **A small lie:** Dave told young Pip that Mara died during Witchseason.
+4. **Maintenance lies:** every episode forces Dave—and later the disguised Witch—to explain new evidence.
 5. **A circulating prop:** an undelivered letter keeps changing hands.
 6. **Mistaken identities:** Bronch repeatedly encounters the Witch without recognising her.
 7. **Entrances and exits:** people arrive precisely when they must not meet.
 8. **Acceleration:** each solution creates two new complications.
 9. **The forced gathering:** by Episode 6, every major character, lie, prop and grievance occupies The Crooked Map at once.
-10. **Public exposure:** Pip's secret is revealed at the worst possible moment.
+10. **Public exposure:** Dave's secret and the Witch's identity are revealed at the worst possible moment.
 11. **Emotional release:** the truth is painful but less catastrophic than the machinery built to hide it.
 
-### Brave Sir Biscuit
+### Brave Sir Scruffles
 
-Brave Sir Biscuit is The Crooked Map's cat. He is small, orange, extremely fluffy and addressed by his complete title whenever paperwork is involved.
+Brave Sir Scruffles is The Crooked Map's cat. He is small, orange, extremely fluffy and addressed by his complete title whenever paperwork is involved.
 
-Bronch believes they are heroic rivals. Brave Sir Biscuit is unaware of this.
+Bronch believes they are heroic rivals. Brave Sir Scruffles is unaware of this.
+
+#### Backstory
+
+Scruffles belonged to Pip when she was very young. She called him **Sir Scruffles** after trying to knight him with a butter knife. Her mother added **Brave** later, and unlike every grand title Bronch gives himself, this one was earned.
+
+During the first Witchseason, Pip became lost among the folded roads. Scruffles found her. He led her through The Underbarrel, squeezed through the cat flap beneath The Crooked Map's stairs and made enough noise for Dave the Barmaid to discover them. This is the actual heroic quest recorded on his licence.
+
+When the Witch accepted exile, Scruffles stayed in the tavern to watch over Pip. Pip was too young and frightened to remember that he had once been hers; she simply grew up believing The Crooked Map had always contained a cat. His unnaturally long life is an after-effect of spending too long inside Witchseason. Nobody finds this worth discussing.
+
+Scruffles therefore knows:
+
+- the hidden route into The Underbarrel;
+- that Pip was the Witch's missing child;
+- that the Witch left to protect Pip;
+- and that Pip never received her mother's letter.
+
+He cannot explain any of it because he is a cat. Pip does not know he was once hers. His entire season arc consists of trying to put the right people and objects in the same room.
+
+The reveal should arrive through objects rather than exposition. In Episode 5, the restored history includes a tiny illustration of a kitten leading a child through the cat flap. Pip recognises his torn left ear. Dave the Goblin then reads the original licence entry:
+
+> **BRAVE SIR SCRUFFLES**  
+> Recovery of one lost child.  
+> Route: classified.  
+> Signature: one muddy paw.
 
 He never speaks. Other characters interpret the same look differently:
 
@@ -124,13 +148,13 @@ All major disguise identities reuse the same face asset. Recognition is communic
 | Mavis the Herbalist | Same face, green shawl, round glasses, herb basket |
 | Dave the Barmaid disguised as the Witch | Same Barmaid face, Witch hat placed over beard |
 | Bronch as the Acting Witch | Bronch face, cheap paper hat, badly applied beauty spot |
-| Pip hiding her identity | Pip face, oversized Dave-style beard tied with visible string |
+| Pip avoiding recognition after Episode 5 | Pip face, oversized Dave-style beard tied with visible string |
 
 The disguises should be visibly inadequate. Characters accept them because of confidence, paperwork, politeness or narrative expectation. The player must always recognise the performer immediately.
 
 Do not make alternate facial rigs, lip-sync sets or bespoke disguise animations. Swap accessories and portrait layers; use a short spin, smoke puff or screen wipe for costume changes.
 
-The comedy follows Feydeau and *Fawlty Towers*: characters pursue clear, incompatible objectives with absolute seriousness. The structure can borrow Greek inevitability—the audience increasingly understands that Pip's attempts to avoid becoming her mother are drawing her toward the same choices.
+The comedy follows Feydeau and *Fawlty Towers*: characters pursue clear, incompatible objectives with absolute seriousness. The structure also borrows Greek dramatic irony: the audience gradually suspects that Pip is condemning her own mother whenever she condemns the Witch, while Pip remains unaware until Episode 5.
 
 ### British farce patterns applied
 
@@ -143,7 +167,7 @@ The season also uses the consequence-driven patterns identified in CineNoir's su
 - **A trivial object ruins the perfect plan.** The seating card, confidential sticker, mushroom consent form, deed and letter each carry more destructive power than a sword.
 - **Bureaucracy remains banal at dangerous moments.** Dave the Goblin treats exile, family identity and the end of time as filing classifications. The comedy never erases the cost.
 - **Local cunning opposes official order.** The tavern community ultimately defeats the Department's erasure through shared memory, mild document fraud and dinner.
-- **The anxiety curve accelerates.** Episode 6 plays substantially in real time; background noise, arrivals and unresolved objectives accumulate until Pip can no longer hear herself maintain the lie.
+- **The anxiety curve accelerates.** Episode 6 plays substantially in real time; background noise, arrivals and unresolved objectives accumulate until Dave and the Witch can no longer maintain the lie around Pip.
 - **Collective hysteria misidentifies the hero and villain.** Bronch is celebrated while causing complications; the Witch is condemned while returning lost things; Pip appears sensible while creating the central chaos.
 - **Dignity is the comic casualty.** The emotional stakes stay real, but the visible loss is status: Pip's composure, Bronch's hero pose, the Witch's terrifying entrance and Dave the Barmaid's maternal authority all collapse in front of the entire pub.
 
@@ -157,7 +181,7 @@ The second reference set contributes useful mechanisms, with several factual cor
 |---|---|---|
 | *The Rivals* | Jack Absolute courts Lydia as “Ensign Beverley,” while rival suitors and a duel turn romantic disguise into social danger. | Bronch and the disguised Witch think they are rivals for Pip's trust, but repeatedly help one another protect her. Their Episode 5 “duel” is an exchange of useful objects neither realises the other needs. |
 | *The Importance of Being Earnest* | Parallel double lives, invented identities, obsession with a desirable name and a final lineage revelation. | The Witch invents “Mavis the Herbalist,” a harmless identity that becomes more socially welcome than her real self. Pip's lineage reveal then collapses the distinction between the feared Witch and the liked Mavis. |
-| *Blithe Spirit* | A séance introduces an invisible former spouse into a current household; selective perception makes ordinary conversation appear deranged. | In Episode 3, only Pip can initially see her mother's magical projection. Pip's replies sound like insults aimed at Bronch and the choir until other characters acquire the right mushroom spores. |
+| *Blithe Spirit* | A séance introduces an invisible former spouse into a current household; selective perception makes ordinary conversation appear deranged. | In Episode 3, only Pip can initially see Mavis's magical projection. Pip argues with the apparent stranger while Dave the Barmaid, who knows who she is, pretends to see nobody. |
 | *The Odd Couple* | Two incompatible domestic systems turn habits, tidiness and care into conflict. | In Episode 6, Pip and her mother are magically forced to share the tavern quarters. Pip labels, schedules and suppresses; the Witch animates objects and leaves emotional mess everywhere. Their fight is expressed through domestic behaviour before exposition. |
 | *The Producers* | A plan depends on failure but accidentally succeeds, converting concealment into celebrity. | Pip spreads an intentionally dull account of the Witch to make everyone lose interest. Bronch stages it as a tavern pageant; its spectacular awfulness becomes a hit and makes the Witch newly famous. |
 | *The Full Monty* | Unemployed men turn economic humiliation into a risky public performance and find solidarity through exposure. | The finale's feast includes an amateur pageant in which villagers publicly perform the humiliating roles they played in the Witch's exile. Comic exposure becomes voluntary accountability rather than nudity or a wager. |
@@ -188,7 +212,7 @@ Pip was recovered, but the Department of Heroic Permits abolished Witchseason. T
 
 He never did. He thought silence would protect her.
 
-Pip grew up believing her mother chose magic over her. The Witch believes Pip chose never to answer the letter. Both women have constructed their lives around a message neither knows was withheld.
+Pip grew up believing her mother died during Witchseason and that the Witch was responsible. The Witch believes Pip learned the truth, received the letter and chose never to answer. Both women have constructed their lives around opposite versions of the same silence.
 
 The Witch returns because Witchseason has started again without her. It is responding to all the forgotten creatures and objects helped by Bronch and Pip.
 
@@ -206,21 +230,21 @@ The sealed letter is the central farce prop. It passes between Dave the Barmaid,
 
 ### The three-note knock
 
-The Witch always knocks three notes on a door before entering. Pip recognises it and immediately creates a diversion. By Episode 6, the sound alone makes the player understand that the wrong person is about to enter.
+The Witch always knocks three notes on a door before entering. Dave the Barmaid recognises it and immediately creates a diversion; Pip initially mistakes his panic for superstition. After Episode 5, the same knock makes Pip freeze. By Episode 6, the sound alone tells the player that the wrong person is about to enter.
 
-### Pip's lie
+### Dave the Barmaid's lie
 
-Pip's original claim is simple:
+Dave's original claim to young Pip was simple:
 
-> “The Witch vanished years ago. No surviving relatives.”
+> “Your mother died during Witchseason. The Witch is gone.”
 
-Every episode makes that sentence harder to defend.
+Every episode makes those two sentences harder to keep separate.
 
 ### Bronch's misunderstanding
 
 Bronch thinks the Witch is his destined arch-enemy. He also repeatedly befriends a travelling herbalist named Mavis, never realising she is the Witch in an unconvincing shawl.
 
-The disguise fools Bronch because he expects a villain. It does not fool Pip.
+The disguise fools Bronch because he expects a villain. It also fools Pip, who has no reason to imagine that the feared Witch and her supposedly dead mother are the same woman. It does not fool Dave the Barmaid or Brave Sir Scruffles.
 
 ---
 
@@ -242,11 +266,11 @@ The three dungeon rooms teach the complete interaction vocabulary:
 
 All three reuse mechanics already taught outdoors.
 
-Brave Sir Biscuit appears on a perch in every room, always beyond the obstacle. In the Accounts Cellar he is asleep on the moving platform and remains perfectly still while it stops, starts and changes direction.
+Brave Sir Scruffles appears on a perch in every room, always beyond the obstacle. In the Accounts Cellar he is asleep on the moving platform and remains perfectly still while it stops, starts and changes direction.
 
 ### Witch backstory seed
 
-Bronch notices the Witch's portrait facing the wall. Pip says the Witch built the fireplace, cursed the western wood and vanished without relatives. Dave the Barmaid tries to correct her; Pip interrupts him by dropping a spoon.
+Bronch notices the Witch's portrait facing the wall. Pip repeats the village story that the Witch built the fireplace, cursed the western wood and vanished. Dave the Barmaid begins to correct her, then stops himself and blames the fireplace soot.
 
 In Crooked Wood, the Barrel King has preserved an old staff-supper seating card:
 
@@ -259,9 +283,9 @@ The final name is hidden beneath a cider stain. Pip pockets the card before Bron
 
 ### Farce turn
 
-The episode establishes Pip's first lie. The player sees that Dave the Barmaid knows it is false, but not why.
+The episode establishes Dave's first visible evasion. Pip notices it but interprets it as grief over her mother's supposed death.
 
-The innocent obstacle is Bronch. He has no reason to suspect Pip, so he repeats her invented witch history to everyone as useful quest lore. By the end of the episode, Pip's hurried lie has become the village's newest authoritative account.
+The innocent obstacle is Bronch. He repeats the village's Witch story to everyone as useful quest lore. Every repetition forces Dave to hear the false account he helped create.
 
 The seating card changes hands exactly three times: Pip pockets it, an apologetic slime steals it while apologising, and Bronch retrieves it and gives it to Dave the Goblin as a receipt. Pip solves the immediate problem by claiming it belongs in the official archive, guaranteeing its return in Episode 2.
 
@@ -269,7 +293,7 @@ The seating card changes hands exactly three times: Pip pockets it, an apologeti
 
 The Barrel King refuses to take the long route home. He rolls through a cracked cellar wall, down a short passage and knocks open the tavern door marked **DEFINITELY NOT A DUNGEON**.
 
-Before the door opens, Brave Sir Biscuit squeezes through its cat flap from the dungeon side, stretches and walks to the hearth. Pip notices. Bronch does not.
+Before the door opens, Brave Sir Scruffles squeezes through its cat flap from the dungeon side, stretches and walks to the hearth. Pip notices. Bronch does not.
 
 Dave the Barmaid stands on the other side with two bowls of stew.
 
@@ -286,7 +310,7 @@ The sign remains unchanged after the shortcut unlocks.
 
 ### Echo of the finale
 
-The Barrel King's hurt comes from being valued only for what he provided. Pip understands him faster than she admits because this is how she thinks of her mother.
+The Barrel King's hurt comes from being valued only for what he provided. Pip understands abandonment faster than she can explain because she grew up believing her mother never came home.
 
 ---
 
@@ -300,7 +324,7 @@ Dave the Goblin forgot to stamp his own paperwork. Bronch and Pip climb the vert
 
 The archives contain the official abolition of Witchseason. A supplementary form identifies the Witch's dependent child, but the name is hidden by a removable **CONFIDENTIAL** sticker.
 
-Pip spends the episode trying to steal the form while Bronch tries to get it stamped, believing it is their Adventure Licence.
+Dave the Barmaid secretly asks Pip to retrieve the form before it is destroyed. Pip believes it contains evidence that the Witch caused her mother's death. Bronch tries to get it stamped, believing it is their Adventure Licence.
 
 ### Farce escalation
 
@@ -320,9 +344,9 @@ Pip tells Bronch the child was probably “a goat or a municipal infant.”
 
 ### Accidental success
 
-To make the Witch sound harmless and dull, Pip files her as **Mavis the Herbalist: Minor Seasonal Contractor**. Bronch assumes this is a deliberate scheme to infiltrate Permit Mountain. His retelling turns her into a folk hero among junior clerks. The cover identity meant to bury her becomes more famous than the forbidden one.
+To enter the archive unnoticed, the Witch files herself as **Mavis the Herbalist: Minor Seasonal Contractor**. Pip meets Mavis without recognising her. Bronch assumes the dull cover is a brilliant infiltration scheme, and his retelling turns Mavis into a folk hero among junior clerks.
 
-Brave Sir Biscuit already possesses an official Hero Licence. Dave the Goblin stamped it after mistaking a muddy paw print for a signature. Bronch spends the episode trying to discover which quest the cat completed.
+Brave Sir Scruffles already possesses an official Hero Licence. Dave the Goblin accepted his muddy paw print as a signature. Bronch spends the episode trying to discover which quest the cat completed; the relevant line remains hidden beneath a **CLASSIFIED** sticker.
 
 ---
 
@@ -343,35 +367,35 @@ The last verse contains the child's name, but the lead mushroom refuses to sing 
 
 ### Farce escalation
 
-- Pip impersonates the child's mother to sign the consent form.
-- Dave the Goblin witnesses the signature and assumes Pip is committing identity fraud.
+- Pip signs as the lost child's surviving representative, believing the child and mother are both dead.
+- Dave the Goblin witnesses the signature and assumes Pip is making an unauthorised genealogical claim.
 - Bronch assumes Pip is protecting an elderly singer named Dave.
 - The travelling herbalist Mavis arrives and signs the same form in the same handwriting.
-- Pip recognises her mother. Her mother recognises Pip. Both pretend not to.
+- The Witch recognises Pip. Pip sees only Mavis, an intrusive stranger who feels inexplicably familiar.
 
-At first the herbalist is a magical projection visible only to Pip. The audience sees her; Bronch sees an empty patch of ground. When Pip says, “You left,” Bronch thinks she is dismissing him. When Bronch replies, the Witch assumes Pip has brought a solicitor. Consuming a musical mushroom spore makes the projection visible, so perception spreads from character to character in the worst possible order.
+At first Mavis is a magical projection visible only to Pip. The audience sees her; Bronch sees an empty patch of ground. Mavis knows intimate details about Pip and repeatedly disguises them as herbal diagnoses. Consuming a musical mushroom spore makes the projection visible, so perception spreads from character to character in the worst possible order.
 
 They conduct an excruciatingly polite conversation while Bronch stands between them.
 
 **MAVIS**  
-You have your mother's eyes.
+You still pull that face when you're frightened.
 
 **PIP**  
-Never met her.
+We've never met.
 
 **MAVIS**  
-How fortunate for you.
+No. Of course not.
 
 **BRONCH**  
 You two would get on.
 
-This scene should be cold and rhythmic rather than frantic. Pip and her mother speak with perfect reserve while mushrooms repeat their suppressed meanings as song. Their dignity becomes the target: the harder they insist they are strangers, the more domestic their argument sounds.
+This scene should be cold and rhythmic rather than frantic. Mavis speaks with accidental maternal familiarity; Pip responds with mounting suspicion. Mushrooms repeat Mavis's half-swallowed endearments as song while Dave desperately claims they are botanical terminology.
 
 The innocent obstacle is the lead mushroom, which is incapable of lying because it can only repeat what it hears. Pip repeatedly moves it out of earshot; Bronch repeatedly brings it back because “the witness deserves inclusion.”
 
 This borrows *Blithe Spirit*'s selective-perception engine but redirects it from romantic jealousy to mother-daughter estrangement.
 
-Brave Sir Biscuit can see the Witch's projection before Pip does. He follows the “empty” space, providing the first visual clue that somebody is present without requiring a new effect.
+Brave Sir Scruffles can see the Witch's projection before Pip does. He follows the “empty” space, providing the first visual clue that somebody is present without requiring a new effect.
 
 ### Truth revealed
 
@@ -415,7 +439,7 @@ Pip commissions Bronch to perform a painfully dull market-square history called 
 
 The failure of Pip's failure-plan has a concrete consequence: by sunset, traders sell witch hats and sing the forbidden three-note melody. This new popularity convinces the real Witch that the village is profiting from a caricature after erasing the woman.
 
-Brave Sir Biscuit sits on the deed whenever Pip needs it and moves whenever somebody else reaches for it. His one paw-swipe animation causes two transfers in the prop chain.
+Brave Sir Scruffles sits on the deed whenever Pip needs it and moves whenever somebody else reaches for it. His one paw-swipe animation causes two transfers in the prop chain.
 
 ### Truth revealed
 
@@ -501,13 +525,13 @@ The sequence must be mechanically exact:
 
 | Beat | Pip's correction | Immediate success | Consequence |
 |---|---|---|---|
-| 1 | Hides Dave the Barmaid | Witch sees an empty room | Barmaid overhears Pip deny knowing him |
+| 1 | Hides Dave the Barmaid | Mavis sees an empty room | Barmaid overhears Pip accuse him of hiding evidence about her mother |
 | 2 | Hides the Witch | Goblin cannot question her | Witch is trapped beside Barmaid |
 | 3 | Moves the letter | Bronch cannot read it | Dragon assumes it is censored history |
 | 4 | Opens the crime novel | Everyone searches for evidence | Every innocent object becomes suspicious |
-| 5 | Opens etiquette book | Stops a chase | Nobody may leave before Pip introduces her mother |
+| 5 | Opens etiquette book | Stops a chase | Nobody may leave before Mavis explains how she knows Pip |
 | 6 | Opens tragedy | Hides ordinary speech in verse | Characters involuntarily announce their motives |
-| 7 | Restores final page | Defeats the history | Publicly proves Pip's identity |
+| 7 | Restores final page | Defeats the history | Reveals Mavis's identity to Pip |
 
 Each beat removes one escape route. The laugh comes from inevitability, not randomness.
 
@@ -516,7 +540,7 @@ Each beat removes one escape route. The laugh comes from inevitability, not rand
 The sentient history attacks by rewriting characters' roles:
 
 - Bronch becomes “The Celebrated Hero” and cannot interact with mundane objects.
-- Pip becomes “The Witch's Innocent Daughter” and loses her attack action.
+- Pip becomes “The Orphan” and loses her attack action.
 - Dave the Barmaid becomes “The Faithful Friend” and can only agree.
 - The Witch becomes “The Wicked Witch” and every interaction casts a harmful spell.
 
@@ -529,12 +553,14 @@ Implementation: these role changes are dialogue labels and temporary input restr
 The completed book states:
 
 - The Witch created Witchseason to return lost things.
-- Pip vanished during it.
-- Her mother held the season open until Pip came home.
+- A child named Pip vanished during it.
+- The Witch held the season open until Pip came home.
 - The Department demanded the Witch's exile.
 - The Witch accepted so Pip would not inherit public blame.
 - Dave the Barmaid promised to deliver her letter when Pip was older.
 - He failed to do so.
+
+Pip understands each fact separately but refuses the implication until the final page identifies the Witch's ordinary name as **Mara**—the name Pip knows as her dead mother.
 
 ### Episode 5 climax
 
@@ -556,10 +582,16 @@ Every door opens simultaneously. Dave the Barmaid, Dave the Goblin, Dave the Lib
 Silence.
 
 **BRONCH**  
-You said she had no surviving relatives.
+Pip?
 
 **PIP**  
-This is why.
+No. My mother died.
+
+**DAVE THE BARMAID**  
+Pip—
+
+**PIP**  
+You told me she died.
 
 The Sad Dragon hiccups up the sealed letter. Before Pip can take it, a romance book opens. Bronch assumes it is a secret love letter from Dave the Barmaid to the Witch and reads the salutation aloud.
 
@@ -567,7 +599,7 @@ The Witch hears enough to believe Dave the Barmaid wrote to end their friendship
 
 Every library door blows off its hinges.
 
-Brave Sir Biscuit remains asleep on top of the Complete and Entirely Accurate History. When the Witch leaves, he wakes and follows her, the first tavern resident to choose her side openly.
+Brave Sir Scruffles sleeps on top of the Complete and Entirely Accurate History. Restoring its final page reveals the illustration of him leading young Pip home. When the Witch leaves, he wakes and follows her—the first tavern resident to choose her side openly.
 
 **THE WITCH**  
 If nobody can bear the truth, we shall have a season in which nothing can be hidden.
@@ -586,11 +618,11 @@ Witchseason traps the tavern in one endlessly repeating final evening. Doors now
 
 Implementation: reuse the tavern scene. Three doors send an NPC off-screen, play a sound, then return a pooled character with a different hat or held prop. Previous locations appear as static illustrated backdrops beyond the doorway; they are not loaded levels.
 
-From the first three-note knock onward, the episode unfolds in near real time. A Last Orders clock remains visible. Its hands advance whenever Pip tells a maintenance lie and reverse whenever somebody tells an unwanted truth. The visual promise is clear: midnight cannot arrive until the truth does.
+From the first three-note knock onward, the episode unfolds in near real time. A Last Orders clock remains visible. Its hands advance whenever Dave or the Witch evades Pip's questions and reverse whenever somebody tells an unwanted truth. The visual promise is clear: midnight cannot arrive until the truth does.
 
 ### Everyone's objective
 
-- **Pip:** get the letter before her mother reads it and leave before anyone discusses her childhood.
+- **Pip:** get the letter, learn why everyone lied to her and avoid being forced into an instant reconciliation.
 - **Bronch:** reconcile Pip and the Witch with a heroic speech he has written himself.
 - **The Witch:** recover every erased trace of her life, then leave forever.
 - **Dave the Barmaid:** confess that he withheld the letter.
@@ -603,7 +635,7 @@ Nobody can achieve their goal without ruining someone else's.
 
 ### Movement One — The perfect evening
 
-At first the repeating tavern feels comforting. Drinks refill, stew never cools and nobody has to say goodbye. Pip tries to keep her mother in the cellar while Dave the Barmaid remains in the kitchen.
+At first the repeating tavern feels comforting. Drinks refill, stew never cools and nobody has to say goodbye. Still reeling from the reveal, Pip keeps the Witch in the cellar and Dave the Barmaid in the kitchen so neither can corner her with an explanation.
 
 Bronch repeatedly moves each through the same central room under bad disguises:
 
@@ -616,7 +648,7 @@ Bronch repeatedly moves each through the same central room under bad disguises:
 
 Witchseason assigns family members one room until their dispute is resolved. Pip and her mother are locked into the tavern's tiny upstairs quarters between excursions.
 
-Pip divides the room with labelled string: **PIP**, **DAVE**, **NEUTRAL CORRIDOR**. The Witch enchants the labels, which begin enforcing increasingly absurd borders. Pip folds every garment; the Witch's clothes fold themselves into birds. Pip schedules one five-minute argument; her mother stops the clock. Both insist their behaviour is practical care.
+Pip divides the room with labelled string: **PIP**, **WITCH**, **NEUTRAL CORRIDOR**. The Witch enchants the labels, which begin enforcing increasingly absurd borders. Pip folds every garment; the Witch's clothes fold themselves into birds. Pip schedules one five-minute interrogation; her mother stops the clock. Both insist their behaviour is practical.
 
 These scenes expose character through incompatible domestic systems. They must remain playable micro-puzzles, not merely cutscenes: the player reorganises animated belongings to create a route to the door.
 
@@ -638,10 +670,10 @@ Past collectibles become props in the farce and tools in the puzzles. Fancy Tank
 
 The Department issues an **Acting Witch** certificate to Bronch because he portrayed her in the successful market pageant. The clerk mistakes “acting” for temporarily holding the magical office. Spells, accusations and centuries of back pay are assigned to Bronch while the actual Witch stands beside him correcting every detail. The error cannot be resolved until Dave the Goblin produces a form distinguishing theatrical performance from professional sorcery.
 
-Pip's cover stories accumulate:
+After the private Episode 5 reveal, Pip tries to prevent the entire tavern learning about it before she has processed it. Her improvised cover stories accumulate:
 
-- The Witch is not her mother.
-- The Witch is her mother only for tax purposes.
+- Mavis and the Witch are separate women.
+- “Mother” was a magical rank, not a relationship.
 - Pip was adopted by the tavern.
 - The portrait resembles her because old portraits are “notoriously approximate.”
 - Dave the Barmaid wore the witch's hat first.
@@ -675,12 +707,12 @@ At the same moment:
 - The portrait swings around above the fire.
 - The Witch removes her disguise.
 
-Pip and her mother stand beneath the portrait. The resemblance is undeniable.
+Pip and the Witch stand beneath the portrait. The resemblance is undeniable. The tavern learns what Pip only discovered in the library.
 
 **BRONCH**  
 In retrospect, the hats were a clue.
 
-Pip's secret is exposed to the whole tavern.
+The family secret—and Dave the Barmaid's lie—is exposed to the whole tavern.
 
 Nobody attacks her. Dave the Fisherman asks whether this changes the pudding arrangements.
 
@@ -778,7 +810,7 @@ The almanac retains **WITCH** as a legitimate fifth season:
 
 Nobody saves the world. Tomorrow is simply allowed to happen.
 
-Brave Sir Biscuit abandons his usual hearth cushion and curls up on the empty chair beside the Witch. She scratches his chin. It is the first time she smiles without disguise.
+Brave Sir Scruffles abandons his usual hearth cushion and curls up first on the Witch's empty chair, then in the space between her and Pip. The Witch scratches his chin. Pip quietly recognises the butter-knife nick in his old collar. It is the first time her mother smiles without disguise.
 
 Dave the Goblin adds one final stamp to the cat's licence:
 
@@ -793,10 +825,12 @@ Dave the Goblin adds one final stamp to the cat's licence:
 - Entrances should occur at the worst plausible moment, never randomly.
 - Characters must remain sincere; nobody thinks they are in a comedy.
 - Bronch may be foolish, but his choices should occasionally reveal emotional intelligence.
-- Pip's secrecy must arise from fear, not cruelty.
+- Before Episode 5, Pip must never knowingly conceal her relationship to the Witch; she does not know it exists.
+- Pip's secrecy after the private Episode 5 reveal must arise from shock and a need for time, not shame or cruelty.
 - The Witch must be funny, dangerous and genuinely hurt—not a misunderstood saint.
 - Dave the Barmaid's kindness does not excuse his mistake.
-- The Episode 6 reveal should be socially anticlimactic and emotionally devastating: the crowd accepts Pip quickly, so she can no longer hide behind fear of the crowd.
+- The Episode 5 identity reveal must genuinely shock Pip; clues may create unease or audience suspicion, never prior recognition.
+- The Episode 6 public reveal should be socially anticlimactic and emotionally difficult: the crowd accepts the relationship quickly, but that does not oblige Pip to forgive either her mother or Dave.
 - The final reconciliation opens a door; it does not repair the entire relationship in one scene.
 - Treat geography as syntax: every door, hiding place and sightline must carry story information.
 - Give the audience superior knowledge whenever possible. Suspense comes from knowing who is behind the door Pip is about to open.

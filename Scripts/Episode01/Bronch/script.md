@@ -19,7 +19,7 @@ Bronch throws open the door of The Crooked Map.
 
 PIP sits at the bar eating breakfast. DAVE THE BARMAID, a huge bearded man in an immaculate dress, polishes a spotless tankard.
 
-BRAVE SIR BISCUIT, a small and extravagantly fluffy orange cat, occupies the warmest chair with the confidence of a decorated general.
+BRAVE SIR SCRUFFLES, a small and extravagantly fluffy orange cat with a torn left ear, occupies the warmest chair with the confidence of a decorated general.
 
 Above the fireplace hangs a smoke-darkened portrait of a woman in a pointed hat. It faces the wall.
 
@@ -29,18 +29,21 @@ Who's that meant to be?
 Pip turns the portrait even farther toward the wall.
 
 **PIP**  
-Nobody. The Witch. She built the fireplace, cursed the western wood and vanished years ago.
+The Witch. She built the fireplace, cursed the western wood and vanished years ago.
 
 **DAVE THE BARMAID**  
 She didn't curse the—
 
-Pip drops a spoon. CLATTER.
+Dave stops himself. Pip looks at him.
 
 **PIP**  
-Terrible curse. Very boring. No surviving relatives.
+Didn't curse what?
+
+**DAVE THE BARMAID**  
+The fireplace. Needs sweeping, that's all.
 
 **BRONCH (THOUGHT)**  
-Pip had a gift for making dark legends sound like drainage reports.
+Pip's mother had died during Witchseason. Dave always changed the subject before Pip could ask whether the Witch was responsible.
 
 **BRONCH**  
 Pip! Today is the day.
@@ -215,7 +218,7 @@ Perfect. You're completely unqualified.
 
 The door unlocks.
 
-Dave the Goblin stamps a tiny document beside Brave Sir Biscuit. The cat presses one paw into the ink without waking.
+Dave the Goblin stamps a tiny document beside Brave Sir Scruffles. The cat presses one paw into the ink without waking.
 
 **BRONCH**  
 What's that?
@@ -407,7 +410,7 @@ The dungeon has three short rooms:
 
 The rooms recombine mechanics already learned outside. Beyond the last door waits the Barrel Court.
 
-Brave Sir Biscuit waits on a perch beyond every obstacle. In the Accounts Cellar, he sleeps on the moving platform without opening his eyes.
+Brave Sir Scruffles waits on a perch beyond every obstacle. In the Accounts Cellar, he sleeps on the moving platform without opening his eyes.
 
 **BRONCH (THOUGHT)**  
 He was trying to unsettle me. It was working magnificently.
@@ -582,7 +585,7 @@ The Barrel King refuses to take the long way back. He smashes through a cracked 
 
 At the end is the back of a small wooden door. The Barrel King knocks it open.
 
-Brave Sir Biscuit squeezes through a cat flap a moment before the door opens.
+Brave Sir Scruffles squeezes through a cat flap a moment before the door opens.
 
 Bronch is looking the other way.
 

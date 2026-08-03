@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -21,27 +23,36 @@ public sealed class PlayerController : MonoBehaviour
     [SerializeField] private float attackRadius = 0.48f;
     [SerializeField] private float attackActiveTime = 0.14f;
     [SerializeField] private float swordGoneTime = 0.08f;
+    [SerializeField, Min(0f)] private float swordLungeDistance = 0.3f;
     [SerializeField] private float recoveryTime = 0.06f;
     [SerializeField] private float contactInvulnerability = 0.8f;
     [SerializeField] private float restartDelay = 1f;
-    [SerializeField] private float heartFlashDuration = 0.5f;
-    [SerializeField] private float heartFlashInterval = 0.08f;
     [Header("Scene UI")]
     [SerializeField] private GameObject deathPanel;
 
     private static readonly Color Paper = new(0.94f, 0.92f, 0.82f);
     private const float LocationBannerDurationSeconds = 2.5f;
+    private static readonly HashSet<Transform> collectedCoins = new();
     private SpriteRenderer bodyRenderer;
     private Rigidbody2D body;
     private CircleCollider2D playerCollider;
     private SpriteRenderer swordRenderer;
-    private Sprite idleSprite;
-    private Sprite walkA;
-    private Sprite walkB;
+    public Sprite idleSprite;
+    public Sprite walkA;
+    public Sprite walkB;
     private Sprite swordSprite;
     private Sprite swordGoneSprite;
-    private Texture2D heartFull;
-    private Texture2D heartEmpty;
+    private AudioClip swordSwipeClip;
+    private Vector3 swordStartLocalPosition;
+    private Vector3 swordStartLocalScale;
+    private bool swordStartFlipX;
+    private readonly Image[] heartImages = new Image[3];
+    private readonly Sprite[] fullHeartSprites = new Sprite[3];
+    private Sprite heartEmptySprite;
+    private TMP_Text goldText;
+    private AudioClip coinPickupClip;
+    private AudioSource pickupAudioSource;
+    private PlayerCharacter? hudCharacter;
     private Vector2 facing = Vector2.down;
     private Vector2 spawnPosition;
     private float attackEndsAt;
@@ -54,11 +65,9 @@ public sealed class PlayerController : MonoBehaviour
     private bool suppressAttackUntilRelease;
     private bool dead;
     private float restartAllowedAt;
-    private float heartFlashStartedAt;
-    private float heartFlashEndsAt;
-    private int flashingHeartIndex = -1;
-    private bool flashAllHearts;
     private int currentHealth;
+    private int gold;
+    private float armWrestleStrength = 1f;
     private Vector2 desiredMovement;
     private int playerSlot = 1;
     private PlayerCharacter character = PlayerCharacter.Bronch;
@@ -69,6 +78,8 @@ public sealed class PlayerController : MonoBehaviour
 
     public int CurrentHealth => currentHealth;
     public int MaximumHealth => maximumHealth;
+    public int Gold => gold;
+    public float ArmWrestleStrength => armWrestleStrength;
     public Vector2 Facing => facing;
     public bool IsAttacking => Time.time < swordGoneEndsAt;
     public bool IsInputLocked => inputLocked;
@@ -87,16 +98,10 @@ public sealed class PlayerController : MonoBehaviour
     {
         if (!instances.Contains(this)) instances.Add(this);
 
-        idleSprite = Resources.Load<Sprite>("Sprites/Player_base");
-        walkA = Resources.Load<Sprite>("Sprites/Player_walk_1");
-        walkB = Resources.Load<Sprite>("Sprites/Player_walk_2");
-        swordSprite = Resources.Load<Sprite>("Sprites/Sword");
+        //idleSprite = Resources.Load<Sprite>("Sprites/Player_base");
+        //walkA = Resources.Load<Sprite>("Sprites/Player_walk_1");
+        //walkB = Resources.Load<Sprite>("Sprites/Player_walk_2");
         swordGoneSprite = Resources.Load<Sprite>("Sprites/SwordGone");
-        heartFull = Resources.Load<Texture2D>("UI/Heart_full");
-        heartEmpty = Resources.Load<Texture2D>("UI/Heart_empty");
-        if (heartFull != null) heartFull.filterMode = FilterMode.Point;
-        if (heartEmpty != null) heartEmpty.filterMode = FilterMode.Point;
-
         bodyRenderer = GetComponent<SpriteRenderer>();
         bodyRenderer.sprite = idleSprite;
         bodyRenderer.color = Paper;
@@ -113,11 +118,16 @@ public sealed class PlayerController : MonoBehaviour
         body.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
         body.interpolation = RigidbodyInterpolation2D.Interpolate;
 
-        CreateSword();
+        pickupAudioSource = GetComponent<AudioSource>();
+        if (pickupAudioSource == null) pickupAudioSource = gameObject.AddComponent<AudioSource>();
+        pickupAudioSource.playOnAwake = false;
+        pickupAudioSource.spatialBlend = 0f;
+        pickupAudioSource.volume = 0.55f;
+
+        ResolveSword();
         IgnoreOtherPlayerCollisions();
         currentHealth = maximumHealth;
         spawnPosition = transform.position;
-        BeginHeartFlash(-1, true);
     }
 
     private void OnDestroy()
@@ -145,6 +155,8 @@ public sealed class PlayerController : MonoBehaviour
     {
         ResolveDeathUi();
         if (deathPanel != null) deathPanel.SetActive(false);
+        ResolveHud();
+        RefreshHud();
     }
 
     private void Update()
@@ -182,13 +194,11 @@ public sealed class PlayerController : MonoBehaviour
             actionHeld = true;
             actionHeldSince = Time.time;
             desiredMovement = Vector2.zero;
-            bodyRenderer.sprite = idleSprite;
         }
 
         if (actionHeld)
         {
             desiredMovement = Vector2.zero;
-            bodyRenderer.sprite = idleSprite;
             if (ActionReleased())
             {
                 actionHeld = false;
@@ -251,8 +261,14 @@ public sealed class PlayerController : MonoBehaviour
         gameplayReady = true;
         var inventory = GetComponent<InventoryManager>();
         if (inventory != null) inventory.enabled = true;
+        ResolveHud();
+        RefreshHud();
         suppressAttackUntilRelease = ActionIsHeld();
-        if (TryResolveCurrentLocation(out var location)) ShowLocationArrival(location.DisplayName);
+        if (TryResolveCurrentLocation(out var location))
+        {
+            ShowLocationArrival(location.DisplayName);
+            LocationMusicDirector.PlayTheme(location.ThemeTune);
+        }
     }
 
     public void PrepareForTitleScreen()
@@ -280,6 +296,11 @@ public sealed class PlayerController : MonoBehaviour
             ? location.DisplayName
             : PlayerLocationVolume.FormatDisplayName(currentLocationId);
         ShowLocationArrival(bannerName);
+        if (location != null)
+        {
+            LocationMusicDirector.PlayTheme(location.ThemeTune);
+            location.ShowFirstEntryDialogue();
+        }
     }
 
     private bool TryResolveCurrentLocation(out PlayerLocationVolume location)
@@ -330,7 +351,7 @@ public sealed class PlayerController : MonoBehaviour
     {
         if (dead || amount <= 0 || Time.time < invulnerableUntil) return;
         currentHealth = Mathf.Max(0, currentHealth - amount);
-        BeginHeartFlash(currentHealth, false);
+        RefreshHearts();
         invulnerableUntil = Time.time + contactInvulnerability;
         if (currentHealth > 0) return;
         Die();
@@ -338,6 +359,7 @@ public sealed class PlayerController : MonoBehaviour
 
     private void Die()
     {
+        LocationMusicDirector.PlayEnding();
         dead = true;
         desiredMovement = Vector2.zero;
         actionHeld = false;
@@ -355,7 +377,7 @@ public sealed class PlayerController : MonoBehaviour
     private void RestartAfterDeath()
     {
         currentHealth = maximumHealth;
-        BeginHeartFlash(-1, true);
+        RefreshHearts();
         dead = false;
         suppressAttackUntilRelease = true;
         invulnerableUntil = Time.time + contactInvulnerability;
@@ -368,9 +390,45 @@ public sealed class PlayerController : MonoBehaviour
         if (deathPanel != null) deathPanel.SetActive(false);
     }
 
+    public void AddGold(int amount)
+    {
+        if (amount <= 0) return;
+        gold += amount;
+        RefreshGold();
+    }
+
+    public bool SpendGold(int amount)
+    {
+        if (amount <= 0) return true;
+        if (gold < amount) return false;
+        gold -= amount;
+        RefreshGold();
+        return true;
+    }
+
+    public void WeakenArmWrestleStrength(float amount)
+    {
+        armWrestleStrength = Mathf.Max(0.25f, armWrestleStrength - Mathf.Max(0f, amount));
+    }
+
+    public void PlayOneShot(AudioClip clip, float volume = 1f)
+    {
+        if (clip != null) pickupAudioSource?.PlayOneShot(clip, volume);
+    }
+
+    private void OnCollisionEnter2D(Collision2D collision)
+    {
+        TryCollectCoin(collision.collider);
+    }
+
     private void OnCollisionStay2D(Collision2D collision)
     {
         if (collision.gameObject.CompareTag("Enemy")) TakeDamage(1);
+    }
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        TryCollectCoin(other);
     }
 
     private void OnTriggerStay2D(Collider2D other)
@@ -391,12 +449,15 @@ public sealed class PlayerController : MonoBehaviour
         }
     }
 
-    private void BeginHeartFlash(int heartIndex, bool allHearts)
+    private void TryCollectCoin(Collider2D collider)
     {
-        flashingHeartIndex = heartIndex;
-        flashAllHearts = allHearts;
-        heartFlashStartedAt = Time.time;
-        heartFlashEndsAt = Time.time + heartFlashDuration;
+        if (!gameplayReady || collider == null) return;
+        var coin = FindNamedParent(collider.transform, "COIN");
+        if (coin == null) return;
+        if (!collectedCoins.Add(coin)) return;
+        AddGold(1);
+        PlayCoinPickupSound();
+        Destroy(coin.gameObject);
     }
 
     private static Transform FindChildRecursive(Transform parent, string childName)
@@ -410,6 +471,88 @@ public sealed class PlayerController : MonoBehaviour
         return null;
     }
 
+    private static Transform FindNamedParent(Transform transform, string objectName)
+    {
+        while (transform != null)
+        {
+            if (transform.name.Equals(objectName, System.StringComparison.OrdinalIgnoreCase)) return transform;
+            transform = transform.parent;
+        }
+        return null;
+    }
+
+    private void ResolveHud()
+    {
+        if (hudCharacter != character)
+        {
+            for (var i = 0; i < heartImages.Length; i++)
+            {
+                heartImages[i] = null;
+                fullHeartSprites[i] = null;
+            }
+            goldText = null;
+            hudCharacter = character;
+        }
+        var heartPrefix = character == PlayerCharacter.Bronch ? "Bronch_Heart_" : "Pip_Heart_";
+        for (var i = 0; i < heartImages.Length; i++)
+        {
+            if (heartImages[i] != null) continue;
+            var number = i + 1;
+            var heart = FindSceneObject(heartPrefix + number) ??
+                        (character == PlayerCharacter.Pip ? FindSceneObject("Heart_" + number) : null);
+            if (heart == null) continue;
+            heartImages[i] = heart.GetComponent<Image>();
+            if (heartImages[i] != null) fullHeartSprites[i] = heartImages[i].sprite;
+        }
+
+        heartEmptySprite ??= Resources.Load<Sprite>("UI/HeartEmpty");
+        if (goldText == null)
+        {
+            foreach (var heart in heartImages)
+            {
+                if (heart == null) continue;
+                for (var parent = heart.transform.parent; parent != null && goldText == null; parent = parent.parent)
+                {
+                    var coinCount = FindChildRecursive(parent, "CoinCount");
+                    if (coinCount != null) goldText = coinCount.GetComponent<TMP_Text>();
+                }
+            }
+        }
+    }
+
+    private static GameObject FindSceneObject(string objectName)
+    {
+        foreach (var transform in FindObjectsByType<Transform>(FindObjectsInactive.Include))
+            if (transform.name.Equals(objectName, System.StringComparison.OrdinalIgnoreCase)) return transform.gameObject;
+        return null;
+    }
+
+    private void RefreshHud()
+    {
+        RefreshHearts();
+        RefreshGold();
+    }
+
+    private void RefreshHearts()
+    {
+        for (var i = 0; i < heartImages.Length; i++)
+        {
+            if (heartImages[i] == null) continue;
+            heartImages[i].sprite = i < currentHealth ? fullHeartSprites[i] : heartEmptySprite;
+        }
+    }
+
+    private void RefreshGold()
+    {
+        if (goldText != null) goldText.text = gold.ToString();
+    }
+
+    private void PlayCoinPickupSound()
+    {
+        coinPickupClip ??= Resources.Load<AudioClip>("SFX/CoinPickup");
+        if (coinPickupClip != null) pickupAudioSource?.PlayOneShot(coinPickupClip);
+    }
+
     private void Attack(float heldFor)
     {
         attackEndsAt = Time.time + attackActiveTime;
@@ -417,8 +560,8 @@ public sealed class PlayerController : MonoBehaviour
         nextAttackAt = swordGoneEndsAt + recoveryTime;
         swordRenderer.sprite = swordSprite;
         swordRenderer.enabled = true;
-        bodyRenderer.sprite = idleSprite;
-        PositionSword();
+        swordSwipeClip ??= Resources.Load<AudioClip>("SFX/SwordSwipe");
+        PlayOneShot(swordSwipeClip, .7f);
 
         var hitPoint = (Vector2)transform.position + facing * attackDistance;
         var hits = Physics2D.OverlapCircleAll(hitPoint, attackRadius);
@@ -436,68 +579,68 @@ public sealed class PlayerController : MonoBehaviour
     {
         if (Time.time < attackEndsAt)
         {
-            bodyRenderer.sprite = idleSprite;
             swordRenderer.sprite = swordSprite;
             swordRenderer.enabled = true;
+            var attackStartedAt = attackEndsAt - attackActiveTime;
+            var progress = Mathf.InverseLerp(attackStartedAt, attackEndsAt, Time.time);
+            PositionSword(progress);
             return;
         }
         if (Time.time < swordGoneEndsAt)
         {
-            bodyRenderer.sprite = idleSprite;
             swordRenderer.sprite = swordGoneSprite;
             swordRenderer.enabled = true;
+            PositionSword(1f);
             return;
         }
         swordRenderer.enabled = false;
+        swordRenderer.transform.localPosition = swordStartLocalPosition;
     }
 
-    private void CreateSword()
+    private void ResolveSword()
     {
-        var sword = new GameObject("Sword");
-        sword.transform.SetParent(transform, false);
-        swordRenderer = sword.AddComponent<SpriteRenderer>();
-        swordRenderer.color = Paper;
-        swordRenderer.sortingOrder = 21;
+        if (swordRenderer == null)
+        {
+            foreach (var renderer in GetComponentsInChildren<SpriteRenderer>(true))
+            {
+                if (!renderer.gameObject.name.Equals("Sword", System.StringComparison.OrdinalIgnoreCase)) continue;
+                swordRenderer = renderer;
+                break;
+            }
+        }
+        if (swordRenderer == null)
+        {
+            Debug.LogWarning($"{name} needs an authored SpriteRenderer child named Sword.", this);
+            return;
+        }
+        if (swordSprite == null) swordSprite = swordRenderer.sprite;
+        swordStartLocalPosition = swordRenderer.transform.localPosition;
+        swordStartLocalScale = swordRenderer.transform.localScale;
+        swordStartFlipX = swordRenderer.flipX;
         swordRenderer.enabled = false;
     }
 
-    private void PositionSword()
+    private void PositionSword(float lungeProgress)
     {
         var angle = facing == Vector2.right ? 0f
             : facing == Vector2.up ? 90f
-            : facing == Vector2.left ? 180f
+            : facing == Vector2.left ? 0f
             : -90f;
         swordRenderer.transform.localRotation = Quaternion.Euler(0, 0, angle);
-        swordRenderer.transform.localPosition = facing * 0.62f;
+        swordRenderer.flipX = swordStartFlipX;
+        var scale = swordStartLocalScale;
+        scale.x = Mathf.Abs(scale.x) * (facing == Vector2.left ? -1f : 1f) *
+            (swordStartLocalScale.x < 0f ? -1f : 1f);
+        swordRenderer.transform.localScale = scale;
+        var startPosition = swordStartLocalPosition;
+        if (facing == Vector2.left) startPosition.x = -startPosition.x;
+        if (facing == Vector2.up) startPosition.y = -startPosition.y;
+        swordRenderer.transform.localPosition = startPosition + (Vector3)(facing * swordLungeDistance * lungeProgress);
     }
 
     private void OnGUI()
     {
         if (!gameplayReady) return;
-        var scale = Mathf.Min(Screen.width / 320f, Screen.height / 180f);
-        var previous = GUI.matrix;
-        GUI.matrix = Matrix4x4.TRS(
-            new Vector3((Screen.width - 320 * scale) / 2f, (Screen.height - 180 * scale) / 2f),
-            Quaternion.identity,
-            new Vector3(scale, scale, 1));
-
-        GUI.color = new Color(0.055f, 0.055f, 0.05f);
-        var hudX = playerSlot == 1 ? 8f : 250f;
-        GUI.Box(new Rect(hudX, 8, 62, 22), GUIContent.none);
-        GUI.color = Color.white;
-        var heartsFlashing = Time.time < heartFlashEndsAt;
-        var flashShowsFull = !heartsFlashing ||
-            (Mathf.FloorToInt((Time.time - heartFlashStartedAt) / Mathf.Max(0.01f, heartFlashInterval)) & 1) == 0;
-        for (var i = 0; i < maximumHealth; i++)
-        {
-            var showFull = i < currentHealth;
-            if (heartsFlashing && flashAllHearts) showFull = flashShowsFull;
-            else if (heartsFlashing && i == flashingHeartIndex) showFull = flashShowsFull;
-            var heart = showFull ? heartFull : heartEmpty;
-            if (heart != null)
-                GUI.DrawTexture(new Rect(hudX + 6 + i * 17, 12, 13, 13), heart, ScaleMode.ScaleToFit, true);
-        }
-        GUI.matrix = previous;
         DrawLocationBanner();
     }
 

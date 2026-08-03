@@ -12,7 +12,7 @@ Pip is the playable character in this version. The player hears her private obse
 
 Rain worries at the tavern windows. DAVE THE BARMAID, a huge bearded man in an immaculate dress, polishes a spotless tankard. PIP sits at the bar with breakfast and a small pile of unpaid bills.
 
-BRAVE SIR BISCUIT, a small and extravagantly fluffy orange cat, sleeps on the warmest chair.
+BRAVE SIR SCRUFFLES, a small and extravagantly fluffy orange cat with a torn left ear, sleeps on the warmest chair.
 
 **PIP (THOUGHT)**  
 The Crooked Map was quiet. Quiet was good. Quiet rarely had teeth.
@@ -25,20 +25,21 @@ Who's that meant to be?
 Pip turns the portrait farther toward the wall.
 
 **PIP**  
-Nobody. The Witch. She built the fireplace, cursed the western wood and vanished years ago.
+The Witch. She built the fireplace, cursed the western wood and vanished years ago.
 
 **DAVE THE BARMAID**  
 She didn't curse the—
 
-Pip drops a spoon. The CLATTER cuts him off.
+Dave stops himself. Pip looks at him.
 
 **PIP**  
-Terrible curse. Very boring. No surviving relatives.
+Didn't curse what?
 
-Dave the Barmaid and Pip exchange a look.
+**DAVE THE BARMAID**  
+The fireplace. Needs sweeping, that's all.
 
 **PIP (THOUGHT)**  
-The first lie of the day is always the hardest. After that they form a queue.
+Dave had raised me after my mother died in Witchseason. He always became peculiar when anyone mentioned the Witch. More peculiar than usual.
 
 The front door bursts open. BRONCH charges inside wearing a saucepan as a helmet. Water streams from his cloak.
 
@@ -216,7 +217,7 @@ Perfect. You're completely unqualified.
 
 The tavern door unlocks.
 
-Dave the Goblin stamps a tiny document beside Brave Sir Biscuit. The cat presses one paw into the ink without waking.
+Dave the Goblin stamps a tiny document beside Brave Sir Scruffles. The cat presses one paw into the ink without waking.
 
 **BRONCH**  
 What's that?
@@ -384,7 +385,7 @@ The dungeon has three short rooms:
 
 Every puzzle recombines an interaction already learned outdoors. The final door opens onto the Barrel Court.
 
-Brave Sir Biscuit waits on a perch beyond every obstacle. In the Accounts Cellar, he sleeps on the moving platform without opening his eyes.
+Brave Sir Scruffles waits on a perch beyond every obstacle. In the Accounts Cellar, he sleeps on the moving platform without opening his eyes.
 
 ---
 
@@ -540,7 +541,7 @@ The Barrel King refuses to retrace the woodland route. He crashes through a crac
 
 At the end stands a familiar little door. The Barrel King knocks it open from behind.
 
-Before it opens, Brave Sir Biscuit squeezes through a tiny cat flap, stretches and disappears into the tavern.
+Before it opens, Brave Sir Scruffles squeezes through a tiny cat flap, stretches and disappears into the tavern.
 
 **PIP (THOUGHT)**  
 The cat had known all along. This was irritating, but not surprising.

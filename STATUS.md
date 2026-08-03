@@ -1,13 +1,28 @@
 # Crooked Map Checkpoint Status
 
-**Checkpoint:** ALPHA — Episode 1 playable foundation  
-**Date:** 1 August 2026
+**Checkpoint:** ALPHA 2 — Episode 1 systems checkpoint  
+**Date:** 3 August 2026
 
 ## Overall status
 
-The project is parked as an Alpha checkpoint. Episode 1 has a playable authored scene
+The project is parked as an Alpha 2 checkpoint. Episode 1 has a playable authored scene
 with title selection, local one/two-player support, location boundaries/transitions,
-and the core combat, task, inventory, and conversation systems.
+combat, quest conversations, per-player gold, location music, and the first mini-game.
+
+## Alpha 2 version notes
+
+- Authored Bronch/Pip UI now supplies health hearts and gold counters; collecting `COIN`
+  awards gold to the collecting Player and plays a replaceable CC0 pickup sound.
+- Authored Sword children now drive combat presentation: the sword lunges from its
+  authored start offset, mirrors correctly by direction, flashes `SwordGone`, and plays
+  `SwordSwipe` without creating a runtime sword object.
+- Location music is data-driven through `Theme Tune`, loops on `MUSIC`, continues when
+  adjacent locations share a clip, and switches to the ending theme on either death.
+- Forest Shrine is a linked location with first-entry dialogue support and a two-way
+  Woods portal connection.
+- OldBill's reusable arm-wrestle supports Dialogue choices, power bars, three escalating
+  bouts per Player, fatigue, gold stakes, and Disco Cat/Hit6/coin feedback.
+- Split screen now includes a black centre divider.
 
 ## Implemented
 

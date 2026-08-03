@@ -11,6 +11,7 @@ public sealed class MultiplayerCameraController : MonoBehaviour
     private Camera secondary;
     private PlayerController[] players = Array.Empty<PlayerController>();
     private float gameplayOrthographicSize;
+    private bool splitView;
 
     public static void ConfigureActivePlayers()
     {
@@ -107,12 +108,14 @@ public sealed class MultiplayerCameraController : MonoBehaviour
 
     private void SetSharedView()
     {
+        splitView = false;
         primary.rect = new Rect(0, 0, 1, 1);
         if (secondary != null) secondary.enabled = false;
     }
 
     private void SetSplitView()
     {
+        splitView = true;
         if (secondary == null)
         {
             var clone = new GameObject("Player 2 Camera");
@@ -123,6 +126,16 @@ public sealed class MultiplayerCameraController : MonoBehaviour
         primary.rect = new Rect(0, 0, 0.5f, 1);
         secondary.rect = new Rect(0.5f, 0, 0.5f, 1);
         secondary.enabled = true;
+    }
+
+    private void OnGUI()
+    {
+        if (!splitView) return;
+        var previousColor = GUI.color;
+        GUI.color = Color.black;
+        var thickness = Mathf.Max(2f, Screen.width / 640f);
+        GUI.DrawTexture(new Rect(Screen.width * .5f - thickness * .5f, 0f, thickness, Screen.height), Texture2D.whiteTexture);
+        GUI.color = previousColor;
     }
 
     private void Follow(Camera targetCamera, Vector3 target)

@@ -9,6 +9,11 @@ public sealed class PlayerLocationVolume : MonoBehaviour
 
     [SerializeField] private string locationId = "room";
     [SerializeField] private string displayName;
+    [Header("Music")]
+    [Tooltip("Looping background music for this location. Shared clips continue without restarting between locations.")]
+    [SerializeField] private AudioClip themeTune;
+    [Header("First Entry Dialogue")]
+    [SerializeField, TextArea(2, 4)] private string firstEntrySentence;
 
     [Header("Runtime Outline")]
     [SerializeField] private Color outlineColor = Color.white;
@@ -17,12 +22,21 @@ public sealed class PlayerLocationVolume : MonoBehaviour
 
     private LineRenderer outline;
     private Material outlineMaterial;
+    private bool firstEntryDialogueShown;
 
     public string LocationId => locationId;
     public string DisplayName => string.IsNullOrWhiteSpace(displayName)
         ? FormatDisplayName(locationId)
         : displayName.Trim();
     public Bounds WorldBounds => CalculateWorldBounds();
+    public AudioClip ThemeTune => themeTune;
+
+    public void ShowFirstEntryDialogue()
+    {
+        if (firstEntryDialogueShown || string.IsNullOrWhiteSpace(firstEntrySentence)) return;
+        firstEntryDialogueShown = true;
+        LocationDialogueTrigger.ShowLocationEntry(firstEntrySentence);
+    }
 
     private void OnEnable()
     {
@@ -258,4 +272,100 @@ public sealed class PlayerLocationVolume : MonoBehaviour
         Gizmos.DrawWireCube(locationCollider.bounds.center, locationCollider.bounds.size);
     }
 #endif
+}
+
+/// <summary>Owns the single shared background-music source on the scene's MUSIC object.</summary>
+public sealed class LocationMusicDirector : MonoBehaviour
+{
+    private static LocationMusicDirector instance;
+    private AudioSource source;
+    private bool endingPlaying;
+    private bool armWrestleOverride;
+
+    public static void PlayTheme(AudioClip clip)
+    {
+        if (clip == null) return;
+        var director = GetOrCreate();
+        if (director == null || director.endingPlaying || director.armWrestleOverride) return;
+        director.PlayLoop(clip);
+    }
+
+    public static void BeginArmWrestleTheme()
+    {
+        var director = GetOrCreate();
+        if (director == null || director.endingPlaying) return;
+        var discoCat = Resources.Load<AudioClip>("Music/Komiku - Disco Cat");
+        if (discoCat == null) return;
+        director.armWrestleOverride = true;
+        director.PlayLoop(discoCat);
+    }
+
+    public static void EndArmWrestleTheme(PlayerController player)
+    {
+        var director = GetOrCreate();
+        if (director == null || director.endingPlaying) return;
+        director.armWrestleOverride = false;
+        if (player != null && PlayerLocationVolume.TryGet(player.CurrentLocationId, out var location) &&
+            location.ThemeTune != null)
+            director.PlayLoop(location.ThemeTune);
+    }
+
+    public static void PlayEnding()
+    {
+        var director = GetOrCreate();
+        if (director == null) return;
+        var ending = Resources.Load<AudioClip>("Music/Komiku - Ending");
+        if (ending == null)
+        {
+            Debug.LogWarning("Ending music was not found at Resources/Music/Komiku - Ending.");
+            return;
+        }
+        director.endingPlaying = true;
+        director.PlayLoop(ending);
+    }
+
+    private static LocationMusicDirector GetOrCreate()
+    {
+        if (instance != null) return instance;
+        foreach (var candidate in FindObjectsByType<Transform>(FindObjectsInactive.Include))
+        {
+            if (!candidate.name.Equals("MUSIC", StringComparison.OrdinalIgnoreCase)) continue;
+            instance = candidate.GetComponent<LocationMusicDirector>();
+            if (instance == null) instance = candidate.gameObject.AddComponent<LocationMusicDirector>();
+            return instance;
+        }
+
+        var musicObject = new GameObject("MUSIC");
+        instance = musicObject.AddComponent<LocationMusicDirector>();
+        return instance;
+    }
+
+    private void Awake()
+    {
+        if (instance != null && instance != this)
+        {
+            Destroy(this);
+            return;
+        }
+        instance = this;
+        source = GetComponent<AudioSource>();
+        if (source == null) source = gameObject.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+        source.loop = true;
+        source.spatialBlend = 0f;
+    }
+
+    private void OnDestroy()
+    {
+        if (instance == this) instance = null;
+    }
+
+    private void PlayLoop(AudioClip clip)
+    {
+        if (source == null) return;
+        if (source.clip == clip && source.isPlaying) return;
+        source.clip = clip;
+        source.loop = true;
+        source.Play();
+    }
 }
