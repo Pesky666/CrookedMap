@@ -97,6 +97,14 @@ public sealed class MultiplayerCameraController : MonoBehaviour
             : new Rect(0.5f, 0, 0.5f, 1);
     }
 
+    public static Camera GetCameraForPlayer(int playerSlot)
+    {
+        if (active == null) return Camera.main;
+        if (playerSlot == 2 && active.secondary != null && active.secondary.enabled)
+            return active.secondary;
+        return active.primary != null ? active.primary : Camera.main;
+    }
+
     private void RefreshPlayers()
     {
         players = PlayerController.Instances

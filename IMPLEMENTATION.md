@@ -13,6 +13,7 @@ This is the living implementation guide for the Unity 6 prototype. Update it whe
   - [PushableObject2D](#pushableobject2d)
   - [InventoryManager](#inventorymanager)
   - [QuestItemPickup](#questitempickup)
+  - [FishingSpot](#fishingspot)
   - [ArmWrestleOpponent](#armwrestleopponent)
   - [NPCDialogue](#npcdialogue)
   - [TaskListManager](#tasklistmanager)
@@ -46,6 +47,12 @@ This checkpoint contains the playable movement/combat loop, health and death, en
   require episode-specific branches in runtime code.
 - Prefer composition and encapsulated components. Runtime systems communicate through
   stable component APIs and IDs rather than scene-object knowledge or bespoke scripts.
+- `Assets/Fonts/PressStart2P-Regular SDF.asset` is the project-wide TextMeshPro default
+  font. New TMP world/UI text inherits it unless a component deliberately overrides it.
+  The legacy IMGUI location-arrival banner has a direct `PressStart2P-Regular.ttf`
+  reference on each `PlayerController`, because TMP source-font metadata is unavailable
+  in a player build. `PlayerController.OnValidate` fills this authoring field whenever
+  it is empty; save the scene after the script recompiles.
 
 ## Controls
 
@@ -53,12 +60,17 @@ This checkpoint contains the playable movement/combat loop, health and death, en
 | --- | --- | --- | --- |
 | Move | WASD | Arrow keys | Left stick or D-pad |
 | Prepare/attack/dialogue | E or Space | Enter or Right Ctrl | South button |
+| Fish: cast / catch | E or Space | Enter or Right Ctrl | South button |
 | Toggle shared tasks | Tab | `/` | D-pad up |
 | Toggle own inventory | I | O | North button |
 | Close own inventory | Escape | Backspace | East button |
 | Previous inventory item | `[` | `,` | D-pad left or left shoulder |
 | Next inventory item | `]` | `.` | D-pad right or right shoulder |
 | Restart after death | Attack, after one second | Attack, after one second | South button |
+
+All Unity UI `Button` clicks use `Assets/Resources/SFX/ButtonBeep.wav` through the
+shared Game Session audio source, including title, options, dialogue, and arm-wrestle
+choice buttons.
 
 Movement stops while preparing an attack, attacking, recovering, viewing the task list,
 holding a conversation, or viewing the inventory.
@@ -75,11 +87,22 @@ Owns player movement, facing, attack timing, health, contact damage, death, rest
 - Player-owned `Collider2D` pairs ignore one another, so Bronch and Pip can overlap and
   pass without applying physics forces or pushing. Their collisions with the world,
   enemies, pickups, exits, and location volumes remain enabled.
-- Movement is clamped to the current `PlayerLocationVolume` world bounds with the
-  Player collider extents as padding. The rendered line is therefore the playable
-  boundary, even while the volume's authoring collider is disabled. On session setup,
-  a Player inside no volume is assigned to the nearest authored location. The old
-  serialized min/max values are used only when the scene contains no locations.
+- Room collision is authored per location. `PlayerLocationVolume` never creates or
+  supplies a room collider, and Player movement is not clamped to its outline; add
+  your own non-trigger `Collider2D` walls/TilemapCollider2D objects to keep Players in
+  the room. Separately, add one authored trigger `Collider2D` to the location object
+  for arrival detection and its outline; `PlayerLocationVolume` enforces **Is Trigger**
+  at runtime so this metadata area cannot eject a Player. On session setup, a Player inside no location
+  volume is assigned to the nearest authored location. Pushable objects also respect
+  only authored physics walls; they are no longer clamped to a location boundary.
+- Do not remove an `EXIT_*` object's trigger collider: that is the portal sensor which
+  invokes `LocationPortal` and performs the teleport. It is separate from both room
+  walls and the optional `LOCATION_*` metadata trigger.
+- A portal always lands a Player at its destination `LocationEntrance` marker plus its
+  `Arrival Offset`. Place this marker just inside the authored room walls, rather than
+  on an exit trigger. Teleporting clears Player velocity and synchronizes physics
+  immediately, so an old movement or physics step cannot carry the Player away from
+  that authored arrival point.
 
 - Maximum health: 3 by default.
 - Health uses the authored Canvas `Image` objects: `Bronch_Heart_1` through `_3` and
@@ -164,6 +187,12 @@ The Player prefab requires one `InventoryManager` component.
 
 ### QuestItemPickup
 
+All `QuestItemPickup` objects play their authored **Pickup Clip** on successful
+collection. If the field is empty, they use `Assets/Resources/SFX/PickUp.wav`; replacing
+that asset changes the default sound for the rake and all future quest-item pickups.
+The rake's field auto-populates with this clip in the Inspector when Unity validates the
+component.
+
 Represents an item placed manually in a scene.
 
 - Converts its Collider2D to a trigger.
@@ -171,6 +200,49 @@ Represents an item placed manually in a scene.
   when touched by the Player.
 - Can complete a task when collected.
 - Disables its GameObject after successful collection.
+
+### FishingSpot
+
+`FishingSpot` is a reusable, scene-authored timing interaction. It supports one active
+fisher per spot while another Player can continue playing normally.
+
+1. Add `FishingSpot` and a trigger `Collider2D` to a `FISHING_SPOT` GameObject at the
+   water edge.
+2. Assign the authored, animated `BobberSpawnPoint` GameObject. It starts disabled,
+   activates when the Player casts, and is disabled only when the Player leaves the
+   fishing spot.
+3. Assign each Player's authored right-facing fishing sprite to `PlayerController`'s
+   **Fishing Sprite** field.
+4. Press the normal Action button while in the spot trigger to cast. The Player is
+   cast. The `Fish` sprite appears above a Player on trigger entry and disappears when
+   they cast. The bobber and authored `FishingTimer` child activate. After a random
+   short delay selected afresh between **Minimum Bite Delay** and **Maximum Bite Delay**,
+   `FishingTimer` flashes blue and pulses in size for the `Bite Window Seconds`; the
+   replaceable `Resources/SFX/ButtonBeep.wav` alert plays once at its start. Press Action
+   during that window to roll one entry from **Catch Outcomes**. A successful catch, an early press,
+   or an expired bite window immediately starts a newly randomised wait; fishing keeps
+   looping rather than ending, so it cannot become a fixed rhythm. Early/late presses
+   use the fail sound. Walking out of the trigger range is the only way to cancel fishing
+   and remove the bobber; the Player is free to move throughout. The authored right-facing fishing
+   sprite flips automatically when `BobberSpawnPoint` is left of the Player.
+
+Each **Catch Outcomes** entry has a relative **Weight**, name, **Is Fish** flag,
+optional inventory ID, description, icon, and **Add To Inventory** flag. The chance is
+its weight divided by the total of all positive weights: for example `FISH` weight `70`
+and `OLD BOOT` weight `30` gives 70% fish / 30% boot. Only tick **Add To Inventory**
+for outcomes that should be retained. Pond starts with a 100-weight `FISH` outcome,
+flagged as fish and for inventory, using `Sprites/Fish`; use `FISH` as an NPC quest's
+required item ID. Add non-item outcomes (junk, dialogue, or nothing) with **Is Fish**
+and **Add To Inventory** off. `FishOn.wav` plays for a fish result; `FishFail.wav` plays
+for junk, nothing, or a missed bite.
+
+Fish stack in one inventory slot: each catch increments its quantity, shown only in the
+selected item name above the icon row. Other inventory items remain one-off by default. Giving a stacked item
+to a quest consumes one unit, so a `FISH` quest can require and consume a single fish.
+
+The authored **Float Land Clip** is played once when the bobber activates. Pond assigns
+`Assets/Resources/SFX/FishingFloatLands.wav`; replace that Inspector reference with a
+different clip to change the cast-land sound without code changes.
 
 ### ArmWrestleOpponent
 

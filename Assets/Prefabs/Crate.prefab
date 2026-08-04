@@ -182,4 +182,3 @@ MonoBehaviour:
   maximumPushSpeed: 0.7
   linearDamping: 14
   mass: 5
-  clampToStartingLocation: 1

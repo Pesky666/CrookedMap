@@ -100,7 +100,6 @@ public static class TitleFlowProof
         Require(bronch.PlayerSlot == 1 && pip.PlayerSlot == 2,
             "Two-player mode did not assign the expected player slots.");
         RequirePlayersDoNotPush(bronch, pip);
-        RequireRoomLimitsAndUnscaledCamera(bronch);
 
         ProveIndependentInventories(bronch, pip);
         RequireLocationBannersExpire();
@@ -131,37 +130,6 @@ public static class TitleFlowProof
                 $"{player.name} retained stale location banner text after five seconds.");
         }
         RequireDialogueHidden();
-    }
-
-    private static void RequireRoomLimitsAndUnscaledCamera(PlayerController player)
-    {
-        Require(PlayerLocationVolume.TryGet(player.CurrentLocationId, out var location),
-            $"{player.name} was not assigned an authored location.");
-        var playerCollider = player.GetComponent<Collider2D>();
-        var padding = playerCollider != null ? (Vector2)playerCollider.bounds.extents : Vector2.zero;
-        var bounds = location.WorldBounds;
-        var outside = (Vector2)bounds.max + Vector2.one * 10f;
-        var constrained = location.ClampWorldPosition(outside, padding);
-        Require(constrained.x <= bounds.max.x - padding.x + 0.001f &&
-                constrained.y <= bounds.max.y - padding.y + 0.001f,
-            "The Player can move beyond the rendered location boundary.");
-
-        MultiplayerCameraController.ConfigureActivePlayers();
-        var camera = Camera.main;
-        Require(camera != null, "The main camera was not present.");
-        var cameraPosition = camera.transform.position;
-        var cameraSize = camera.orthographicSize;
-        var body = player.GetComponent<Rigidbody2D>();
-        var originalPosition = body != null ? body.position : (Vector2)player.transform.position;
-        if (body != null) body.position = constrained;
-        player.transform.position = constrained;
-        MultiplayerCameraController.ConfigureActivePlayers();
-        Require(Vector3.Distance(camera.transform.position, cameraPosition) > 0.0001f,
-            "The camera did not follow the Player.");
-        Require(Mathf.Abs(camera.orthographicSize - cameraSize) < 0.001f,
-            "Two-player camera following changed the camera scale.");
-        if (body != null) body.position = originalPosition;
-        player.transform.position = originalPosition;
     }
 
     private static void RequireLocationOutlines()

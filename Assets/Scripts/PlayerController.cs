@@ -2,6 +2,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -14,8 +17,6 @@ public sealed class PlayerController : MonoBehaviour
 
     [Header("Movement")]
     [SerializeField] private float moveSpeed = 3.4f;
-    [SerializeField] private Vector2 minimumPosition = new(-8.2f, -4.15f);
-    [SerializeField] private Vector2 maximumPosition = new(8.2f, 4.15f);
 
     [Header("Combat")]
     [SerializeField] private int maximumHealth = 3;
@@ -29,6 +30,7 @@ public sealed class PlayerController : MonoBehaviour
     [SerializeField] private float restartDelay = 1f;
     [Header("Scene UI")]
     [SerializeField] private GameObject deathPanel;
+    [SerializeField] private Font locationBannerFont;
 
     private static readonly Color Paper = new(0.94f, 0.92f, 0.82f);
     private const float LocationBannerDurationSeconds = 2.5f;
@@ -42,6 +44,8 @@ public sealed class PlayerController : MonoBehaviour
     public Sprite walkB;
     private Sprite swordSprite;
     private Sprite swordGoneSprite;
+    [Header("Fishing")]
+    [SerializeField] private Sprite fishingSprite;
     private AudioClip swordSwipeClip;
     private Vector3 swordStartLocalPosition;
     private Vector3 swordStartLocalScale;
@@ -64,6 +68,10 @@ public sealed class PlayerController : MonoBehaviour
     private bool inputLocked;
     private bool suppressAttackUntilRelease;
     private bool dead;
+    private bool fishingPresentationActive;
+    private bool fishingPresentationFlipX;
+    private bool fishingPromptVisible;
+    private Sprite fishingPromptSprite;
     private float restartAllowedAt;
     private int currentHealth;
     private int gold;
@@ -102,6 +110,7 @@ public sealed class PlayerController : MonoBehaviour
         //walkA = Resources.Load<Sprite>("Sprites/Player_walk_1");
         //walkB = Resources.Load<Sprite>("Sprites/Player_walk_2");
         swordGoneSprite = Resources.Load<Sprite>("Sprites/SwordGone");
+        fishingPromptSprite = Resources.Load<Sprite>("Sprites/Fish");
         bodyRenderer = GetComponent<SpriteRenderer>();
         bodyRenderer.sprite = idleSprite;
         bodyRenderer.color = Paper;
@@ -176,7 +185,7 @@ public sealed class PlayerController : MonoBehaviour
         if (inputLocked)
         {
             desiredMovement = Vector2.zero;
-            bodyRenderer.sprite = idleSprite;
+            bodyRenderer.sprite = fishingPresentationActive && fishingSprite != null ? fishingSprite : idleSprite;
             actionHeld = false;
             return;
         }
@@ -186,6 +195,12 @@ public sealed class PlayerController : MonoBehaviour
             desiredMovement = Vector2.zero;
             if (!ActionReleased()) return;
             suppressAttackUntilRelease = false;
+            return;
+        }
+
+        if (ActionPressed() && FishingSpot.TryHandleAction(this))
+        {
+            desiredMovement = Vector2.zero;
             return;
         }
 
@@ -221,7 +236,12 @@ public sealed class PlayerController : MonoBehaviour
         if (direction != Vector2.zero) facing = direction;
         desiredMovement = direction;
 
-        if (bodyRenderer != null && walkA != null)
+        if (bodyRenderer != null && fishingPresentationActive && fishingSprite != null)
+        {
+            bodyRenderer.sprite = fishingSprite;
+            bodyRenderer.flipX = fishingPresentationFlipX;
+        }
+        else if (bodyRenderer != null && walkA != null)
         {
             bodyRenderer.sprite = direction == Vector2.zero
                 ? idleSprite
@@ -235,16 +255,6 @@ public sealed class PlayerController : MonoBehaviour
     {
         if (!gameplayReady || body == null) return;
         var target = body.position + desiredMovement * (moveSpeed * Time.fixedDeltaTime);
-        if (TryResolveCurrentLocation(out var location))
-        {
-            var padding = playerCollider != null ? (Vector2)playerCollider.bounds.extents : Vector2.zero;
-            target = location.ClampWorldPosition(target, padding);
-        }
-        else
-        {
-            target.x = Mathf.Clamp(target.x, minimumPosition.x, maximumPosition.x);
-            target.y = Mathf.Clamp(target.y, minimumPosition.y, maximumPosition.y);
-        }
         body.MovePosition(target);
     }
 
@@ -341,10 +351,32 @@ public sealed class PlayerController : MonoBehaviour
         if (!locked) suppressAttackUntilRelease = ActionIsHeld();
     }
 
+    public void SetFishingPresentation(bool active, bool flipX = false)
+    {
+        fishingPresentationActive = active;
+        fishingPresentationFlipX = flipX;
+        if (bodyRenderer == null) return;
+        bodyRenderer.sprite = active && fishingSprite != null ? fishingSprite : idleSprite;
+        if (active) bodyRenderer.flipX = fishingPresentationFlipX;
+    }
+
+    public void SetFishingPromptVisible(bool visible)
+    {
+        fishingPromptVisible = visible;
+    }
+
     public void Teleport(Vector2 position)
     {
-        if (body != null) body.position = position;
-        else transform.position = position;
+        desiredMovement = Vector2.zero;
+        if (body != null)
+        {
+            body.linearVelocity = Vector2.zero;
+            body.angularVelocity = 0f;
+            body.position = position;
+        }
+
+        transform.position = position;
+        Physics2D.SyncTransforms();
     }
 
     public void TakeDamage(int amount)
@@ -641,7 +673,24 @@ public sealed class PlayerController : MonoBehaviour
     private void OnGUI()
     {
         if (!gameplayReady) return;
+        DrawFishingPrompt();
         DrawLocationBanner();
+    }
+
+    private void DrawFishingPrompt()
+    {
+        if (!fishingPromptVisible || fishingPromptSprite == null || fishingPromptSprite.texture == null) return;
+        var camera = MultiplayerCameraController.GetCameraForPlayer(playerSlot);
+        if (camera == null) return;
+        var screenPosition = camera.WorldToScreenPoint(transform.position + Vector3.up * 0.8f);
+        if (screenPosition.z < 0f) return;
+        const float size = 20f;
+        var destination = new Rect(screenPosition.x - size * .5f, Screen.height - screenPosition.y - size, size, size);
+        var texture = fishingPromptSprite.texture;
+        var spriteRect = fishingPromptSprite.textureRect;
+        var uv = new Rect(spriteRect.x / texture.width, spriteRect.y / texture.height,
+            spriteRect.width / texture.width, spriteRect.height / texture.height);
+        GUI.DrawTextureWithTexCoords(destination, texture, uv, true);
     }
 
     private void DrawLocationBanner()
@@ -659,6 +708,7 @@ public sealed class PlayerController : MonoBehaviour
         var previousMatrix = GUI.matrix;
         var previousAlignment = GUI.skin.label.alignment;
         var previousFontSize = GUI.skin.label.fontSize;
+        var previousFont = GUI.skin.label.font;
         var previousColor = GUI.color;
         GUI.matrix = Matrix4x4.TRS(
             new Vector3(
@@ -674,13 +724,27 @@ public sealed class PlayerController : MonoBehaviour
         GUI.color = Color.white;
         GUI.skin.label.alignment = TextAnchor.MiddleCenter;
         GUI.skin.label.fontSize = 10;
+        // This banner is IMGUI rather than TMP, so it needs its own authored Font
+        // reference; TMP's source font is editor-only metadata in a player build.
+        GUI.skin.label.font = locationBannerFont != null
+            ? locationBannerFont
+            : TMP_Settings.defaultFontAsset != null ? TMP_Settings.defaultFontAsset.sourceFontFile : null;
         GUI.Label(banner, locationBannerText.ToUpperInvariant());
 
         GUI.skin.label.alignment = previousAlignment;
         GUI.skin.label.fontSize = previousFontSize;
+        GUI.skin.label.font = previousFont;
         GUI.color = previousColor;
         GUI.matrix = previousMatrix;
     }
+
+#if UNITY_EDITOR
+    private void OnValidate()
+    {
+        if (locationBannerFont == null)
+            locationBannerFont = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/PressStart2P-Regular.ttf");
+    }
+#endif
 
     private bool ActionPressed() => PlayerSlotInput.AttackPressed(playerSlot);
     private bool ActionReleased() => PlayerSlotInput.AttackReleased(playerSlot);

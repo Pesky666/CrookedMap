@@ -11,6 +11,7 @@ public sealed class GameSessionManager : MonoBehaviour
 
     private readonly List<PlayerController> players = new();
     private GameObject titleScreen;
+    private AudioSource uiAudioSource;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
@@ -27,6 +28,10 @@ public sealed class GameSessionManager : MonoBehaviour
             return;
         }
         Instance = this;
+        uiAudioSource = GetComponent<AudioSource>();
+        if (uiAudioSource == null) uiAudioSource = gameObject.AddComponent<AudioSource>();
+        uiAudioSource.playOnAwake = false;
+        uiAudioSource.spatialBlend = 0f;
     }
 
     private void OnDestroy()
@@ -37,6 +42,7 @@ public sealed class GameSessionManager : MonoBehaviour
     private void Start()
     {
         titleScreen = GameObject.Find("TITLE_SCREEN");
+        UiButtonBeep.BindAll(uiAudioSource);
 
         var found = FindObjectsByType<PlayerController>(FindObjectsInactive.Include);
         Array.Sort(found, (left, right) =>

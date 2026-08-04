@@ -14,6 +14,7 @@ public sealed class InventoryManager : MonoBehaviour
         public string Name;
         public string Description;
         public Sprite Icon;
+        public int Quantity;
     }
 
     private readonly List<InventoryItem> items = new();
@@ -49,9 +50,16 @@ public sealed class InventoryManager : MonoBehaviour
         if (PlayerSlotInput.InventoryRightPressed(slot)) SelectRelative(1);
     }
 
-    public bool AddItem(string id, string displayName, string description = "", Sprite icon = null)
+    public bool AddItem(string id, string displayName, string description = "", Sprite icon = null, bool stackable = false)
     {
-        if (string.IsNullOrWhiteSpace(id) || HasItem(id)) return false;
+        if (string.IsNullOrWhiteSpace(id)) return false;
+        var existing = items.Find(item => string.Equals(item.Id, id, System.StringComparison.OrdinalIgnoreCase));
+        if (existing != null)
+        {
+            if (!stackable) return false;
+            existing.Quantity++;
+            return true;
+        }
         items.Add(new InventoryItem
         {
             Id = id.Trim(),
@@ -59,7 +67,8 @@ public sealed class InventoryManager : MonoBehaviour
             Description = string.IsNullOrWhiteSpace(description)
                 ? "NO DESCRIPTION. MYSTERIOUS."
                 : description.Trim(),
-            Icon = icon
+            Icon = icon,
+            Quantity = 1
         });
         selectedIndex = items.Count - 1;
         return true;
@@ -76,6 +85,11 @@ public sealed class InventoryManager : MonoBehaviour
         var index = items.FindIndex(item =>
             string.Equals(item.Id, id, System.StringComparison.OrdinalIgnoreCase));
         if (index < 0) return false;
+        if (items[index].Quantity > 1)
+        {
+            items[index].Quantity--;
+            return true;
+        }
         items.RemoveAt(index);
         selectedIndex = items.Count == 0 ? 0 : Mathf.Clamp(selectedIndex, 0, items.Count - 1);
         return true;
@@ -168,7 +182,9 @@ public sealed class InventoryManager : MonoBehaviour
         GUI.skin.label.fontSize = 10;
         var nameRect = new Rect((virtualWidth - 128f) * 0.5f, 45, 128, 18);
         DrawOutline(nameRect, 1);
-        GUI.Label(nameRect, selected.Name.ToUpperInvariant());
+        GUI.Label(nameRect, selected.Quantity > 1
+            ? $"{selected.Name.ToUpperInvariant()} x{selected.Quantity}"
+            : selected.Name.ToUpperInvariant());
         GUI.skin.label.fontSize = 7;
         GUI.Label(new Rect(10, 125, virtualWidth - 20, 32), selected.Description.ToUpperInvariant());
         if (items.Count > 1) GUI.Label(new Rect(0, 101, virtualWidth, 14), "<  SELECT  >");

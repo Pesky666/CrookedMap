@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-[RequireComponent(typeof(Collider2D))]
 public sealed class PlayerLocationVolume : MonoBehaviour
 {
     private static readonly List<PlayerLocationVolume> volumes = new();
@@ -15,13 +14,6 @@ public sealed class PlayerLocationVolume : MonoBehaviour
     [Header("First Entry Dialogue")]
     [SerializeField, TextArea(2, 4)] private string firstEntrySentence;
 
-    [Header("Runtime Outline")]
-    [SerializeField] private Color outlineColor = Color.white;
-    [SerializeField, Min(0.01f)] private float outlineWidth = 0.06f;
-    [SerializeField] private int outlineSortingOrder = 10;
-
-    private LineRenderer outline;
-    private Material outlineMaterial;
     private bool firstEntryDialogueShown;
 
     public string LocationId => locationId;
@@ -41,30 +33,31 @@ public sealed class PlayerLocationVolume : MonoBehaviour
     private void OnEnable()
     {
         if (!volumes.Contains(this)) volumes.Add(this);
-        if (outline != null)
-        {
-            outline.enabled = true;
-            RefreshRuntimeOutline();
-        }
+        DisableRuntimeOutline();
     }
 
     private void OnDisable()
     {
         volumes.Remove(this);
-        if (outline != null) outline.enabled = false;
     }
 
     private void Awake()
     {
         var locationCollider = GetComponent<Collider2D>();
+        if (locationCollider == null)
+        {
+            Debug.LogWarning($"Location '{name}' has no authored Collider2D. Add one to define its area and trigger location arrival.", this);
+            return;
+        }
+
+        // Location volumes are sensing areas only. Physical room walls are authored separately.
         locationCollider.isTrigger = true;
-        ConfigureRuntimeOutline(locationCollider);
+        DisableRuntimeOutline();
     }
 
     private void OnDestroy()
     {
         volumes.Remove(this);
-        if (outlineMaterial != null) Destroy(outlineMaterial);
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -75,20 +68,7 @@ public sealed class PlayerLocationVolume : MonoBehaviour
 
     public void RefreshRuntimeOutline()
     {
-        var locationCollider = GetComponent<Collider2D>();
-        if (locationCollider != null) ConfigureRuntimeOutline(locationCollider);
-    }
-
-    public Vector2 ClampWorldPosition(Vector2 worldPosition, Vector2 padding)
-    {
-        var bounds = WorldBounds;
-        var minimum = (Vector2)bounds.min + padding;
-        var maximum = (Vector2)bounds.max - padding;
-        if (minimum.x > maximum.x) minimum.x = maximum.x = bounds.center.x;
-        if (minimum.y > maximum.y) minimum.y = maximum.y = bounds.center.y;
-        return new Vector2(
-            Mathf.Clamp(worldPosition.x, minimum.x, maximum.x),
-            Mathf.Clamp(worldPosition.y, minimum.y, maximum.y));
+        DisableRuntimeOutline();
     }
 
     public static bool TryGet(string id, out PlayerLocationVolume volume)
@@ -153,64 +133,10 @@ public sealed class PlayerLocationVolume : MonoBehaviour
         return displayWords.Count == 0 ? id.Trim() : string.Join(" ", displayWords);
     }
 
-    private void ConfigureRuntimeOutline(Collider2D locationCollider)
+    private void DisableRuntimeOutline()
     {
-        outline = GetComponent<LineRenderer>();
-        if (outline == null) outline = gameObject.AddComponent<LineRenderer>();
-        outline.loop = true;
-        outline.startWidth = outlineWidth;
-        outline.endWidth = outlineWidth;
-        outline.startColor = outlineColor;
-        outline.endColor = outlineColor;
-        outline.alignment = LineAlignment.View;
-        outline.textureMode = LineTextureMode.Stretch;
-        outline.numCapVertices = 0;
-        outline.numCornerVertices = 0;
-        outline.sortingOrder = outlineSortingOrder;
-
-        if (outline.sharedMaterial == null)
-        {
-            var shader = Shader.Find("Sprites/Default");
-            if (shader != null)
-            {
-                outlineMaterial = new Material(shader)
-                {
-                    name = $"{name} Location Outline",
-                    hideFlags = HideFlags.HideAndDontSave
-                };
-                outline.sharedMaterial = outlineMaterial;
-            }
-        }
-
-        if (locationCollider is BoxCollider2D box)
-        {
-            var half = box.size * 0.5f;
-            outline.useWorldSpace = false;
-            outline.positionCount = 4;
-            outline.SetPosition(0, box.offset + new Vector2(-half.x, -half.y));
-            outline.SetPosition(1, box.offset + new Vector2(-half.x, half.y));
-            outline.SetPosition(2, box.offset + new Vector2(half.x, half.y));
-            outline.SetPosition(3, box.offset + new Vector2(half.x, -half.y));
-            return;
-        }
-
-        if (locationCollider is PolygonCollider2D polygon && polygon.pathCount > 0)
-        {
-            var points = polygon.GetPath(0);
-            outline.useWorldSpace = false;
-            outline.positionCount = points.Length;
-            for (var index = 0; index < points.Length; index++)
-                outline.SetPosition(index, points[index] + polygon.offset);
-            return;
-        }
-
-        var bounds = locationCollider.bounds;
-        outline.useWorldSpace = true;
-        outline.positionCount = 4;
-        outline.SetPosition(0, new Vector2(bounds.min.x, bounds.min.y));
-        outline.SetPosition(1, new Vector2(bounds.min.x, bounds.max.y));
-        outline.SetPosition(2, new Vector2(bounds.max.x, bounds.max.y));
-        outline.SetPosition(3, new Vector2(bounds.max.x, bounds.min.y));
+        var existingOutline = GetComponent<LineRenderer>();
+        if (existingOutline != null) existingOutline.enabled = false;
     }
 
     private Bounds CalculateWorldBounds()
