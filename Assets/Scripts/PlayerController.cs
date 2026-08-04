@@ -100,7 +100,7 @@ public sealed class PlayerController : MonoBehaviour
     public string LocationBannerText => locationBannerText;
     public float LocationBannerDuration => LocationBannerDurationSeconds;
     public bool IsLocationBannerVisible =>
-        gameplayReady && !string.IsNullOrWhiteSpace(locationBannerText) && Time.unscaledTime < locationBannerUntil;
+        gameplayReady && !PauseMenuController.IsPaused && !string.IsNullOrWhiteSpace(locationBannerText) && Time.unscaledTime < locationBannerUntil;
 
     private void Awake()
     {
@@ -445,7 +445,7 @@ public sealed class PlayerController : MonoBehaviour
 
     public void PlayOneShot(AudioClip clip, float volume = 1f)
     {
-        if (clip != null) pickupAudioSource?.PlayOneShot(clip, volume);
+        if (clip != null) pickupAudioSource?.PlayOneShot(clip, volume * AudioVolumeSettings.SfxVolume);
     }
 
     private void OnCollisionEnter2D(Collision2D collision)
@@ -582,7 +582,7 @@ public sealed class PlayerController : MonoBehaviour
     private void PlayCoinPickupSound()
     {
         coinPickupClip ??= Resources.Load<AudioClip>("SFX/CoinPickup");
-        if (coinPickupClip != null) pickupAudioSource?.PlayOneShot(coinPickupClip);
+        PlayOneShot(coinPickupClip);
     }
 
     private void Attack(float heldFor)
@@ -646,6 +646,8 @@ public sealed class PlayerController : MonoBehaviour
             return;
         }
         if (swordSprite == null) swordSprite = swordRenderer.sprite;
+        swordRenderer.sortingLayerID = bodyRenderer.sortingLayerID;
+        swordRenderer.sortingOrder = bodyRenderer.sortingOrder + 1;
         swordStartLocalPosition = swordRenderer.transform.localPosition;
         swordStartLocalScale = swordRenderer.transform.localScale;
         swordStartFlipX = swordRenderer.flipX;

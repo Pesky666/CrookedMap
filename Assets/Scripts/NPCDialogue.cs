@@ -97,6 +97,7 @@ public sealed class NPCDialogue : MonoBehaviour
     {
         if (!collision.gameObject.CompareTag("Player")) return;
         if (GetComponent<ArmWrestleOpponent>()?.ArmWrestles == true) return;
+        if (GetComponent<TankardShuffleOpponent>()?.OffersTankardShuffle == true) return;
         var playerController = collision.gameObject.GetComponent<PlayerController>();
         if (playerController == null || !playerController.IsPlaying) return;
         ResolveSceneUi();

@@ -72,6 +72,20 @@ public static class PlayerSlotInput
 #endif
     }
 
+    public static bool PausePressed(int slot)
+    {
+#if ENABLE_INPUT_SYSTEM
+        var keyboard = Keyboard.current;
+        var key = keyboard != null && (slot == 1
+            ? keyboard.escapeKey.wasPressedThisFrame
+            : keyboard.backspaceKey.wasPressedThisFrame);
+        var gamepad = GetGamepad(slot);
+        return key || (gamepad != null && gamepad.startButton.wasPressedThisFrame);
+#else
+        return slot == 1 && Input.GetKeyDown(KeyCode.Escape);
+#endif
+    }
+
     public static bool InventoryLeftPressed(int slot)
     {
 #if ENABLE_INPUT_SYSTEM
@@ -99,6 +113,30 @@ public static class PlayerSlotInput
             (gamepad.dpad.right.wasPressedThisFrame || gamepad.rightShoulder.wasPressedThisFrame));
 #else
         return slot == 1 && Input.GetKeyDown(KeyCode.RightBracket);
+#endif
+    }
+
+    public static bool HorizontalNavigationLeftPressed(int slot)
+    {
+#if ENABLE_INPUT_SYSTEM
+        var keyboard = Keyboard.current;
+        var key = keyboard != null && (slot == 1 ? keyboard.aKey.wasPressedThisFrame : keyboard.leftArrowKey.wasPressedThisFrame);
+        var gamepad = GetGamepad(slot);
+        return key || (gamepad != null && gamepad.dpad.left.wasPressedThisFrame);
+#else
+        return slot == 1 && Input.GetKeyDown(KeyCode.A);
+#endif
+    }
+
+    public static bool HorizontalNavigationRightPressed(int slot)
+    {
+#if ENABLE_INPUT_SYSTEM
+        var keyboard = Keyboard.current;
+        var key = keyboard != null && (slot == 1 ? keyboard.dKey.wasPressedThisFrame : keyboard.rightArrowKey.wasPressedThisFrame);
+        var gamepad = GetGamepad(slot);
+        return key || (gamepad != null && gamepad.dpad.right.wasPressedThisFrame);
+#else
+        return slot == 1 && Input.GetKeyDown(KeyCode.D);
 #endif
     }
 

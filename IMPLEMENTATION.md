@@ -14,6 +14,7 @@ This is the living implementation guide for the Unity 6 prototype. Update it whe
   - [InventoryManager](#inventorymanager)
   - [QuestItemPickup](#questitempickup)
   - [FishingSpot](#fishingspot)
+  - [PauseMenuController and AudioVolumePanel](#pausemenucontroller-and-audiovolumepanel)
   - [ArmWrestleOpponent](#armwrestleopponent)
   - [NPCDialogue](#npcdialogue)
   - [TaskListManager](#tasklistmanager)
@@ -64,6 +65,7 @@ This checkpoint contains the playable movement/combat loop, health and death, en
 | Toggle shared tasks | Tab | `/` | D-pad up |
 | Toggle own inventory | I | O | North button |
 | Close own inventory | Escape | Backspace | East button |
+| Toggle / close Pause | Escape | Backspace | Start button |
 | Previous inventory item | `[` | `,` | D-pad left or left shoulder |
 | Next inventory item | `]` | `.` | D-pad right or right shoulder |
 | Restart after death | Attack, after one second | Attack, after one second | South button |
@@ -74,6 +76,11 @@ choice buttons.
 
 Movement stops while preparing an attack, attacking, recovering, viewing the task list,
 holding a conversation, or viewing the inventory.
+
+The authored Pause screen freezes the game. Its control reference is also visible while
+paused: **Bronch** uses WASD / E or Space / I / Escape; **Pip** uses arrows / Enter or
+Right Ctrl / O / Backspace. Both use left stick or D-pad / South / North / Start on a
+gamepad.
 
 Controls poll the Input System devices directly. The project does not use a generated
 Input Actions asset.
@@ -243,6 +250,53 @@ to a quest consumes one unit, so a `FISH` quest can require and consume a single
 The authored **Float Land Clip** is played once when the bobber activates. Pond assigns
 `Assets/Resources/SFX/FishingFloatLands.wav`; replace that Inspector reference with a
 different clip to change the cast-land sound without code changes.
+
+### AudioVolumePanel
+
+`AudioVolumePanel` is the Unity adaptation of RitualX's sound-options panel. Add it to
+the authored Options panel and drag its **Music Slider**, **SFX Slider**, and optional
+two TMP percentage labels into the Inspector. It uses 0–1 sliders and displays `00`–`100`.
+Music defaults to 55% and SFX to 68%, matching RitualX; both persist through `PlayerPrefs`
+under Crooked Map-specific keys. Music updates the currently playing location theme
+immediately, while the SFX value applies to Player one-shots and UI button beeps.
+
+### PauseMenuController and AudioVolumePanel
+
+The Canvas-owned `PauseMenuController` toggles the authored inactive `PAUSE_SCREEN` root
+and sets `Time.timeScale` to zero while it is open. It exposes an authored **Resume**
+button and opens it on Escape for Bronch/Player 1, Backspace for Pip/Player 2, or Start
+on either assigned gamepad. `PAUSE_SCREEN` contains the `AudioVolumePanel` with its
+Music/SFX sliders and live numeric labels, plus the character-specific controls reference.
+The root is deliberately inactive in the saved scene and is only shown through the
+controller. Its authored backdrop may be recoloured freely; `PauseMenuController` keeps
+the foreground legible for a white backdrop by using black pause text and slider parts,
+plus a black Resume button. Its **Resume Text Color** Inspector field is authored by you
+(white by default). It also applies the compact 320x180-oriented
+layout at startup so the title and Resume button remain inside the game viewport. Location
+arrival banners suppress themselves while the Pause screen is visible.
+
+The shared music source must be a root-level scene GameObject named `MUSIC`. UI objects
+may display the word "MUSIC", but must not use that GameObject name; the pause label is
+named `Music Label` to avoid colliding with the music director's service lookup.
+
+### TankardShuffleOpponent
+
+Reusable cup-and-ball NPC game. Add `TankardShuffleOpponent` to an NPC and assign the
+authored Canvas `CupAndBallGame` root to **Cup And Ball Game**, its `Cup1`, `Cup2`, and
+`Cup3` children to **Cups** (in that left-to-right order), and its `Ball` child to
+**Ball**. The component hides this UI root until a round begins. The NPC uses the
+ordinary Dialogue panel to offer `SURE!` or `NOT A CHANCE` and locks the challenging
+Player during the game. The Ball's cup lifts briefly at the start so its position is
+clearly revealed, then the three Cups
+perform the configured **Swap Count** random position swaps (three by default). This is
+the sole difficulty control; it introduces no new rules or mechanics.
+
+After the swaps, use left/right (A/D for Player 1; left/right arrows for Player 2; D-pad
+left/right on a gamepad) to select one of the three screen positions, then use the normal
+Interact button to reveal it. It costs 1 gold to play; a correct choice awards 2 gold and
+plays `CoinPickup`, while a wrong choice plays `FishFail`. Set **Entry Cost** and **Win
+Payout** only if a later episode needs different stakes. `NPCDialogue` defers to this
+component when both are on the same NPC.
 
 ### ArmWrestleOpponent
 

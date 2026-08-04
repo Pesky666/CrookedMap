@@ -21,6 +21,6 @@ public static class UiButtonBeep
 
     private static void Play()
     {
-        if (clip != null && source != null) source.PlayOneShot(clip, 0.65f);
+        if (clip != null && source != null) source.PlayOneShot(clip, 0.65f * AudioVolumeSettings.SfxVolume);
     }
 }

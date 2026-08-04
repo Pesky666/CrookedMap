@@ -252,10 +252,12 @@ public sealed class LocationMusicDirector : MonoBehaviour
 
     private static LocationMusicDirector GetOrCreate()
     {
-        if (instance != null) return instance;
+        if (instance != null && instance.transform.parent == null) return instance;
+        if (instance != null) instance = null;
         foreach (var candidate in FindObjectsByType<Transform>(FindObjectsInactive.Include))
         {
-            if (!candidate.name.Equals("MUSIC", StringComparison.OrdinalIgnoreCase)) continue;
+            // MUSIC is a scene service root. UI labels named "Music" must never become it.
+            if (candidate.parent != null || !candidate.name.Equals("MUSIC", StringComparison.OrdinalIgnoreCase)) continue;
             instance = candidate.GetComponent<LocationMusicDirector>();
             if (instance == null) instance = candidate.gameObject.AddComponent<LocationMusicDirector>();
             return instance;
@@ -279,16 +281,25 @@ public sealed class LocationMusicDirector : MonoBehaviour
         source.playOnAwake = false;
         source.loop = true;
         source.spatialBlend = 0f;
+        source.volume = AudioVolumeSettings.MusicVolume;
+        AudioVolumeSettings.MusicChanged += SetMusicVolume;
     }
 
     private void OnDestroy()
     {
+        AudioVolumeSettings.MusicChanged -= SetMusicVolume;
         if (instance == this) instance = null;
+    }
+
+    private void SetMusicVolume(float volume)
+    {
+        if (source != null) source.volume = volume;
     }
 
     private void PlayLoop(AudioClip clip)
     {
         if (source == null) return;
+        source.volume = AudioVolumeSettings.MusicVolume;
         if (source.clip == clip && source.isPlaying) return;
         source.clip = clip;
         source.loop = true;
