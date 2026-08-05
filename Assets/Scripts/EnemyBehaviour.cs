@@ -4,6 +4,7 @@ using UnityEngine;
 [RequireComponent(typeof(SpriteRenderer), typeof(BoxCollider2D), typeof(Rigidbody2D))]
 public sealed class EnemyBehaviour : MonoBehaviour
 {
+    public event System.Action<EnemyBehaviour> Died;
     [SerializeField, Min(1)] private int maximumHealth = 3;
     [SerializeField, Min(0.01f)] private float flashDuration = 0.09f;
     [SerializeField] private Color flashColor = Color.white;
@@ -23,6 +24,10 @@ public sealed class EnemyBehaviour : MonoBehaviour
     private Coroutine flashRoutine;
     private int currentHealth;
     private GameObject currentPatrolTarget;
+    private bool hasMovementOverride;
+    private Vector2 movementOverrideTarget;
+    private float movementOverrideSpeed;
+    private float movementOverrideStoppingDistance;
 
     public int CurrentHealth => currentHealth;
     public int MaximumHealth => maximumHealth;
@@ -31,6 +36,13 @@ public sealed class EnemyBehaviour : MonoBehaviour
     {
         spriteRenderer = GetComponent<SpriteRenderer>();
         body = GetComponent<Rigidbody2D>();
+        var enemyCollider = GetComponent<BoxCollider2D>();
+        // Enemy prefab instances may have visual/collider overrides. Combat enemies
+        // always need a solid, normal BoxCollider2D body for Player movement to block.
+        enemyCollider.isTrigger = false;
+        enemyCollider.edgeRadius = 0f;
+        body.simulated = true;
+        body.bodyType = RigidbodyType2D.Kinematic;
         body.gravityScale = 0f;
         body.freezeRotation = true;
         normalColor = spriteRenderer.color;
@@ -40,6 +52,16 @@ public sealed class EnemyBehaviour : MonoBehaviour
 
     private void FixedUpdate()
     {
+        if (hasMovementOverride)
+        {
+            var overrideNextPosition = Vector2.MoveTowards(
+                body.position,
+                movementOverrideTarget,
+                movementOverrideSpeed * Time.fixedDeltaTime);
+            if (Vector2.Distance(overrideNextPosition, movementOverrideTarget) > movementOverrideStoppingDistance)
+                body.MovePosition(overrideNextPosition);
+            return;
+        }
         if (!patrolEnabled || patrolSpeed <= 0f || patrolPointA == null || patrolPointB == null)
             return;
 
@@ -52,6 +74,20 @@ public sealed class EnemyBehaviour : MonoBehaviour
 
         if (Vector2.Distance(nextPosition, targetPosition) <= arrivalDistance)
             currentPatrolTarget = currentPatrolTarget == patrolPointA ? patrolPointB : patrolPointA;
+    }
+
+    /// <summary>Temporarily replaces authored patrol with movement toward an authored gameplay target.</summary>
+    public void SetMovementOverride(Vector2 target, float speed, float stoppingDistance)
+    {
+        hasMovementOverride = true;
+        movementOverrideTarget = target;
+        movementOverrideSpeed = Mathf.Max(0f, speed);
+        movementOverrideStoppingDistance = Mathf.Max(0f, stoppingDistance);
+    }
+
+    public void ClearMovementOverride()
+    {
+        hasMovementOverride = false;
     }
 
     public void TakeDamage(int amount)
@@ -82,6 +118,7 @@ public sealed class EnemyBehaviour : MonoBehaviour
         if (flashRoutine != null) StopCoroutine(flashRoutine);
         if (!string.IsNullOrWhiteSpace(progressTaskIdOnDeath) && TaskListManager.Instance != null)
             TaskListManager.Instance.AddProgress(progressTaskIdOnDeath, progressAmountOnDeath);
+        Died?.Invoke(this);
         Destroy(gameObject);
     }
 }

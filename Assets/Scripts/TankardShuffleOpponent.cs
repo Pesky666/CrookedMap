@@ -204,15 +204,15 @@ public sealed class TankardShuffleOpponent : MonoBehaviour
         SetDialogueText($"{name.ToUpperInvariant()}: TANKARD SHUFFLE? {entryCost} COIN.");
         if (acceptButton == null) return;
         SetButtonLabel(acceptButton, "SURE!");
-        acceptAction = BeginRound;
-        acceptButton.onClick.AddListener(acceptAction);
-        acceptButton.gameObject.SetActive(true);
         if (declineButton == null)
         {
             declineButton = Instantiate(acceptButton, acceptButton.transform.parent);
             declineButton.name = "NOT A CHANCE";
             if (declineButton.transform is RectTransform rect) rect.anchoredPosition += new Vector2(150f, 0f);
         }
+        acceptAction = BeginRound;
+        acceptButton.onClick.AddListener(acceptAction);
+        acceptButton.gameObject.SetActive(true);
         SetButtonLabel(declineButton, "NOT A CHANCE");
         declineAction = () => ShowResult("NOT A CHANCE.");
         declineButton.onClick.AddListener(declineAction);
@@ -322,7 +322,9 @@ public sealed class TankardShuffleOpponent : MonoBehaviour
         if (acceptButton == null)
         {
             var found = FindChild(dialoguePanel.transform, "BUTTON");
-            acceptButton = found != null ? found.GetComponent<Button>() : null;
+            acceptButton = found != null
+                ? found.GetComponent<Button>()
+                : dialoguePanel.GetComponentInChildren<Button>(true);
         }
     }
 

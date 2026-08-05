@@ -10,6 +10,8 @@ public sealed class LocationDialogueTrigger : MonoBehaviour
 {
     private static LocationDialogueTrigger active;
 
+    [Tooltip("Character who speaks this location dialogue.")]
+    [SerializeField] private PlayerCharacter speaker = PlayerCharacter.Bronch;
     [TextArea(2, 4), SerializeField] private string sentence = "I REMEMBER THIS PLACE.";
     [SerializeField] private bool playOnce = true;
 
@@ -20,7 +22,9 @@ public sealed class LocationDialogueTrigger : MonoBehaviour
     private UnityAction closeAction;
     private readonly List<PlayerController> lockedPlayers = new();
 
-    public static void ShowLocationEntry(string message)
+    public static void ShowLocationEntry(
+        string message,
+        PlayerCharacter speaker = PlayerCharacter.Bronch)
     {
         if (active != null) return;
         var controller = FindObjectsByType<LocationDialogueTrigger>(FindObjectsInactive.Include)
@@ -30,7 +34,7 @@ public sealed class LocationDialogueTrigger : MonoBehaviour
             var runtimeController = new GameObject("Location Dialogue Controller");
             controller = runtimeController.AddComponent<LocationDialogueTrigger>();
         }
-        controller.Show(message, true);
+        controller.Show(message, speaker, true);
     }
 
     private void Awake()
@@ -44,7 +48,7 @@ public sealed class LocationDialogueTrigger : MonoBehaviour
         var player = other.GetComponent<PlayerController>();
         if (player == null || !player.IsPlaying) return;
         fired = true;
-        Show(sentence, true);
+        Show(sentence, speaker, true);
     }
 
     private void Update()
@@ -52,7 +56,8 @@ public sealed class LocationDialogueTrigger : MonoBehaviour
         if (active != this) return;
         foreach (var player in PlayerController.Instances)
         {
-            if (player != null && player.IsPlaying && PlayerSlotInput.AttackPressed(player.PlayerSlot))
+            if (player != null && player.IsPlaying &&
+                (PlayerSlotInput.AttackPressed(player.PlayerSlot) || PlayerSlotInput.InventoryCancelPressed(player.PlayerSlot)))
             {
                 Close();
                 return;
@@ -60,13 +65,17 @@ public sealed class LocationDialogueTrigger : MonoBehaviour
         }
     }
 
-    private void Show(string message, bool lockPlayers)
+    private void Show(string message, PlayerCharacter speakingCharacter, bool lockPlayers)
     {
         ResolveUi();
         if (dialoguePanel == null) return;
         active = this;
         dialoguePanel.SetActive(true);
-        if (dialogueText != null) dialogueText.text = message;
+        if (dialogueText != null)
+        {
+            var speakerName = speakingCharacter == PlayerCharacter.Pip ? "PIP" : "BRONCH";
+            dialogueText.text = $"{speakerName}: {message}";
+        }
         if (lockPlayers)
             foreach (var player in PlayerController.Instances)
                 if (player != null && player.IsPlaying)
@@ -123,7 +132,9 @@ public sealed class LocationDialogueTrigger : MonoBehaviour
         var text = FindChild(dialoguePanel.transform, "Dialogue Text");
         dialogueText = text != null ? text.GetComponent<TMP_Text>() : null;
         var button = FindChild(dialoguePanel.transform, "BUTTON");
-        closeButton = button != null ? button.GetComponent<Button>() : null;
+        closeButton = button != null
+            ? button.GetComponent<Button>()
+            : dialoguePanel.GetComponentInChildren<Button>(true);
     }
 
     private static Transform FindChild(Transform parent, string childName)

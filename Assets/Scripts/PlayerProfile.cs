@@ -63,12 +63,12 @@ public static class PlayerSlotInput
 #if ENABLE_INPUT_SYSTEM
         var keyboard = Keyboard.current;
         var key = keyboard != null && (slot == 1
-            ? keyboard.escapeKey.wasPressedThisFrame
-            : keyboard.backspaceKey.wasPressedThisFrame);
+            ? keyboard.qKey.isPressed
+            : keyboard.rightCtrlKey.isPressed);
         var gamepad = GetGamepad(slot);
         return key || (gamepad != null && gamepad.buttonEast.wasPressedThisFrame);
 #else
-        return slot == 1 && Input.GetKeyDown(KeyCode.Escape);
+        return slot == 1 && Input.GetKeyDown(KeyCode.Q);
 #endif
     }
 
@@ -76,13 +76,13 @@ public static class PlayerSlotInput
     {
 #if ENABLE_INPUT_SYSTEM
         var keyboard = Keyboard.current;
-        var key = keyboard != null && (slot == 1
-            ? keyboard.escapeKey.wasPressedThisFrame
-            : keyboard.backspaceKey.wasPressedThisFrame);
+        // Pause is global: Escape is deliberately reserved for Options rather than
+        // being reused as either Player's back control.
+        var key = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
         var gamepad = GetGamepad(slot);
         return key || (gamepad != null && gamepad.startButton.wasPressedThisFrame);
 #else
-        return slot == 1 && Input.GetKeyDown(KeyCode.Escape);
+        return Input.GetKeyDown(KeyCode.Escape);
 #endif
     }
 
@@ -144,26 +144,22 @@ public static class PlayerSlotInput
     {
 #if ENABLE_INPUT_SYSTEM
         var keyboard = Keyboard.current;
-        var keyboardControl = keyboard == null ? null : slot == 1 ? keyboard.eKey : keyboard.enterKey;
-        var alternate = keyboard == null ? null : slot == 1 ? keyboard.spaceKey : keyboard.rightCtrlKey;
+        var keyboardControl = keyboard == null ? null : slot == 1 ? keyboard.eKey : keyboard.digit0Key;
         var gamepad = GetGamepad(slot);
         return phase switch
         {
             0 => (keyboardControl != null && keyboardControl.wasPressedThisFrame) ||
-                 (alternate != null && alternate.wasPressedThisFrame) ||
                  (gamepad != null && gamepad.buttonSouth.wasPressedThisFrame),
             1 => (keyboardControl != null && keyboardControl.wasReleasedThisFrame) ||
-                 (alternate != null && alternate.wasReleasedThisFrame) ||
                  (gamepad != null && gamepad.buttonSouth.wasReleasedThisFrame),
             _ => (keyboardControl != null && keyboardControl.isPressed) ||
-                 (alternate != null && alternate.isPressed) ||
                  (gamepad != null && gamepad.buttonSouth.isPressed)
         };
 #else
         if (slot != 1) return false;
-        return phase == 0 ? Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space)
-            : phase == 1 ? Input.GetKeyUp(KeyCode.E) || Input.GetKeyUp(KeyCode.Space)
-            : Input.GetKey(KeyCode.E) || Input.GetKey(KeyCode.Space);
+        return phase == 0 ? Input.GetKeyDown(KeyCode.E)
+            : phase == 1 ? Input.GetKeyUp(KeyCode.E)
+            : Input.GetKey(KeyCode.E);
 #endif
     }
 

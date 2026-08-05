@@ -55,9 +55,9 @@ public static class PauseScreenSceneSetup
         var sfxValue = AddText("SFX Value", panel, new Vector2(285f, 70f), new Vector2(70f, 34f), 20, TextAlignmentOptions.Right);
 
         AddText("BRONCH", panel, new Vector2(-245f, -10f), new Vector2(180f, 30f), 18, TextAlignmentOptions.Left);
-        AddText("WASD: MOVE\nE / SPACE: INTERACT\nI: ITEMS\nESC: PAUSE", panel, new Vector2(55f, -32f), new Vector2(420f, 84f), 14, TextAlignmentOptions.Left);
+        AddText("WASD: MOVE\nE: INTERACT\nI: ITEMS\nQ: BACK", panel, new Vector2(55f, -32f), new Vector2(420f, 84f), 14, TextAlignmentOptions.Left);
         AddText("PIP", panel, new Vector2(-245f, -125f), new Vector2(180f, 30f), 18, TextAlignmentOptions.Left);
-        AddText("ARROWS: MOVE\nENTER / RIGHT CTRL: INTERACT\nO: ITEMS\nBACKSPACE: PAUSE", panel, new Vector2(55f, -147f), new Vector2(420f, 84f), 14, TextAlignmentOptions.Left);
+        AddText("ARROWS: MOVE\n0: INTERACT\nO: ITEMS\nRIGHT CTRL: BACK", panel, new Vector2(55f, -147f), new Vector2(420f, 84f), 14, TextAlignmentOptions.Left);
         AddText("GAMEPAD: STICK / D-PAD MOVE   SOUTH: INTERACT   NORTH: ITEMS   START: PAUSE", panel,
             new Vector2(0f, -215f), new Vector2(620f, 35f), 12, TextAlignmentOptions.Center);
         var resumeButton = AddButton("Resume", panel, "RESUME", new Vector2(0f, -275f));

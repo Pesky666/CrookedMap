@@ -10,6 +10,7 @@ public sealed class PauseMenuController : MonoBehaviour
     [SerializeField] private GameObject pauseScreen;
     [SerializeField] private Button resumeButton;
     [SerializeField] private Color resumeTextColor = Color.white;
+    private Button quitButton;
 
     private bool paused;
 
@@ -18,10 +19,13 @@ public sealed class PauseMenuController : MonoBehaviour
     private void Awake()
     {
         instance = this;
+        BuildControlsGrid();
+        BuildQuitButton();
         ApplyWhiteBackgroundContrast();
         ApplyViewportLayout();
         if (pauseScreen != null) pauseScreen.SetActive(false);
         if (resumeButton != null) resumeButton.onClick.AddListener(Resume);
+        if (quitButton != null) quitButton.onClick.AddListener(QuitGame);
     }
 
     private void Update()
@@ -79,10 +83,14 @@ public sealed class PauseMenuController : MonoBehaviour
         SetImageColor("Music Slider", Color.black);
         SetImageColor("SFX Slider", Color.black);
         SetImageColor("Resume", Color.black);
+        SetImageColor("Quit", Color.black);
 
         var resume = FindChild(pauseScreen.transform, "Resume");
-        if (resume == null) return;
-        foreach (var text in resume.GetComponentsInChildren<TMP_Text>(true)) text.color = resumeTextColor;
+        if (resume != null)
+            foreach (var text in resume.GetComponentsInChildren<TMP_Text>(true)) text.color = resumeTextColor;
+        var quit = FindChild(pauseScreen.transform, "Quit");
+        if (quit != null)
+            foreach (var text in quit.GetComponentsInChildren<TMP_Text>(true)) text.color = resumeTextColor;
     }
 
     private void SetImageColor(string childName, Color color)
@@ -113,15 +121,215 @@ public sealed class PauseMenuController : MonoBehaviour
         SetLayout("SFX Slider", new Vector2(70f, 65f), new Vector2(330f, 24f));
         SetLayout("Music Value", new Vector2(285f, 115f), new Vector2(70f, 30f), 16f);
         SetLayout("SFX Value", new Vector2(285f, 65f), new Vector2(70f, 30f), 16f);
-        SetLayout("BRONCH", new Vector2(-245f, 6f), new Vector2(180f, 26f), 14f);
-        SetTextStartingWith("WASD:", new Vector2(55f, -12f), new Vector2(420f, 60f), 9f);
-        SetLayout("PIP", new Vector2(-245f, -78f), new Vector2(180f, 26f), 14f);
-        SetTextStartingWith("ARROWS:", new Vector2(55f, -96f), new Vector2(420f, 60f), 9f);
-        SetTextStartingWith("GAMEPAD:", new Vector2(0f, -150f), new Vector2(620f, 24f), 8f);
+        HideLegacyControlText();
         SetLayout("Resume", new Vector2(0f, -205f), new Vector2(180f, 38f));
+        SetLayout("Quit", new Vector2(245f, -205f), new Vector2(140f, 38f));
         var musicLabel = FindChild(pauseScreen.transform, "MUSIC");
         if (musicLabel != null && musicLabel.GetComponent<TMP_Text>() != null)
             musicLabel.name = "Music Label";
+    }
+
+    private void BuildQuitButton()
+    {
+        if (pauseScreen == null) return;
+        var existing = FindChild(pauseScreen.transform, "Quit");
+        if (existing != null)
+        {
+            quitButton = existing.GetComponent<Button>();
+            return;
+        }
+        if (resumeButton == null)
+        {
+            Debug.LogError(
+                "PAUSE CONTROLS SETUP ERROR: cannot create the Quit button because Resume Button is not assigned.",
+                this);
+            return;
+        }
+
+        quitButton = Instantiate(resumeButton, pauseScreen.transform);
+        quitButton.name = "Quit";
+        quitButton.onClick.RemoveAllListeners();
+        var label = quitButton.GetComponentInChildren<TMP_Text>(true);
+        if (label != null) label.text = "QUIT";
+    }
+
+    private void QuitGame()
+    {
+        Time.timeScale = 1f;
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+
+    private void BuildControlsGrid()
+    {
+        if (pauseScreen == null) return;
+        var existingGrid = FindChild(pauseScreen.transform, "Controls Grid");
+        if (existingGrid != null) Destroy(existingGrid.gameObject);
+        var textTemplate = pauseScreen.GetComponentInChildren<TMP_Text>(true);
+
+        var grid = new GameObject("Controls Grid", typeof(RectTransform));
+        grid.layer = pauseScreen.layer;
+        grid.transform.SetParent(pauseScreen.transform, false);
+        var gridRect = grid.GetComponent<RectTransform>();
+        gridRect.anchorMin = gridRect.anchorMax = new Vector2(0.5f, 0.5f);
+        gridRect.anchoredPosition = new Vector2(0f, -62f);
+        gridRect.sizeDelta = new Vector2(590f, 165f);
+
+        CreateCharacterColumn(grid.transform, "PIP", PlayerCharacter.Pip, -145f,
+            new[] { "ARROWS", "0", "O", "RIGHT CTRL" }, textTemplate);
+        CreateCharacterColumn(grid.transform, "BRAMBLE", PlayerCharacter.Bronch, 145f,
+            new[] { "W A S D", "E", "I", "Q" }, textTemplate);
+    }
+
+    private static void CreateCharacterColumn(
+        Transform parent,
+        string characterName,
+        PlayerCharacter character,
+        float x,
+        string[] bindings,
+        TMP_Text template)
+    {
+        var column = new GameObject(characterName + " Controls", typeof(RectTransform));
+        column.layer = parent.gameObject.layer;
+        column.transform.SetParent(parent, false);
+        var columnRect = column.GetComponent<RectTransform>();
+        columnRect.anchorMin = columnRect.anchorMax = new Vector2(0.5f, 0.5f);
+        columnRect.anchoredPosition = new Vector2(x, -8f);
+        columnRect.sizeDelta = new Vector2(260f, 132f);
+
+        CreatePortrait(column.transform, character, new Vector2(-88f, 83f));
+        CreateText(column.transform, "Heading", characterName, template,
+            new Vector2(24f, 83f), new Vector2(200f, 34f), 25f, FontStyles.Bold,
+            TextAlignmentOptions.Center);
+        CreateBorder(column.transform, new Vector2(0f, 66f), new Vector2(260f, 3f));
+        CreateBorder(column.transform, new Vector2(0f, -66f), new Vector2(260f, 3f));
+        CreateBorder(column.transform, new Vector2(-130f, 0f), new Vector2(3f, 132f));
+        CreateBorder(column.transform, new Vector2(130f, 0f), new Vector2(3f, 132f));
+        CreateBorder(column.transform, new Vector2(0f, 26f), new Vector2(260f, 1.5f), 0.28f);
+        CreateBorder(column.transform, new Vector2(0f, 0f), new Vector2(260f, 1.5f), 0.28f);
+        CreateBorder(column.transform, new Vector2(0f, -26f), new Vector2(260f, 1.5f), 0.28f);
+
+        var rowNames = new[] { "MOVE", "ACTION", "INVENTORY", "BACK" };
+        for (var index = 0; index < rowNames.Length; index++)
+        {
+            var y = 39f - index * 26f;
+            CreateText(column.transform, rowNames[index], rowNames[index], template,
+                new Vector2(-70f, y), new Vector2(112f, 30f), 15f, FontStyles.Bold,
+                TextAlignmentOptions.MidlineLeft);
+            CreateText(column.transform, rowNames[index] + " Binding", bindings[index], template,
+                new Vector2(62f, y), new Vector2(130f, 30f), 13f, FontStyles.Normal,
+                TextAlignmentOptions.MidlineRight);
+        }
+    }
+
+    private static void CreatePortrait(
+        Transform parent,
+        PlayerCharacter character,
+        Vector2 position)
+    {
+        Sprite portraitSprite = null;
+        var players = FindObjectsByType<PlayerController>(FindObjectsInactive.Include);
+        foreach (var player in players)
+        {
+            if (player.AuthoredCharacter != character) continue;
+            foreach (var spriteRenderer in player.GetComponentsInChildren<SpriteRenderer>(true))
+            {
+                if (spriteRenderer.sprite == null) continue;
+                portraitSprite = spriteRenderer.sprite;
+                break;
+            }
+            if (portraitSprite != null) break;
+        }
+
+        if (portraitSprite == null)
+        {
+            Debug.LogError(
+                $"PAUSE CONTROLS SETUP ERROR: could not find a sprite for {character}. " +
+                "Check that its PlayerController has the correct Authored Character and a SpriteRenderer.");
+            return;
+        }
+
+        var portrait = new GameObject(
+            character + " Portrait",
+            typeof(RectTransform),
+            typeof(CanvasRenderer),
+            typeof(Image));
+        portrait.layer = parent.gameObject.layer;
+        portrait.transform.SetParent(parent, false);
+        var rect = portrait.GetComponent<RectTransform>();
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = position;
+        rect.sizeDelta = new Vector2(38f, 38f);
+        var image = portrait.GetComponent<Image>();
+        image.sprite = portraitSprite;
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+    }
+
+    private static void CreateBorder(
+        Transform parent,
+        Vector2 position,
+        Vector2 size,
+        float alpha = 1f)
+    {
+        var border = new GameObject("Border", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        border.layer = parent.gameObject.layer;
+        border.transform.SetParent(parent, false);
+        var rect = border.GetComponent<RectTransform>();
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+        var image = border.GetComponent<Image>();
+        image.color = new Color(0f, 0f, 0f, alpha);
+        image.raycastTarget = false;
+    }
+
+    private static void CreateText(
+        Transform parent,
+        string objectName,
+        string value,
+        TMP_Text template,
+        Vector2 position,
+        Vector2 size,
+        float fontSize,
+        FontStyles style,
+        TextAlignmentOptions alignment)
+    {
+        var textObject = new GameObject(objectName, typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
+        textObject.layer = parent.gameObject.layer;
+        textObject.transform.SetParent(parent, false);
+        var rect = textObject.GetComponent<RectTransform>();
+        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+        var text = textObject.GetComponent<TextMeshProUGUI>();
+        if (template != null) text.font = template.font;
+        text.text = value;
+        text.color = Color.black;
+        text.fontSize = fontSize;
+        text.fontStyle = style;
+        text.alignment = alignment;
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        text.raycastTarget = false;
+    }
+
+    private void HideLegacyControlText()
+    {
+        var controlsGrid = FindChild(pauseScreen.transform, "Controls Grid");
+        foreach (var text in pauseScreen.GetComponentsInChildren<TMP_Text>(true))
+        {
+            if (controlsGrid != null && text.transform.IsChildOf(controlsGrid)) continue;
+            var value = text.text.Trim();
+            if (value.Equals("BRONCH", System.StringComparison.OrdinalIgnoreCase) ||
+                value.Equals("PIP", System.StringComparison.OrdinalIgnoreCase) ||
+                value.StartsWith("WASD:", System.StringComparison.OrdinalIgnoreCase) ||
+                value.StartsWith("ARROWS:", System.StringComparison.OrdinalIgnoreCase) ||
+                value.StartsWith("GAMEPAD:", System.StringComparison.OrdinalIgnoreCase))
+                text.gameObject.SetActive(false);
+        }
     }
 
     private void SetLayout(string name, Vector2 position, Vector2 size, float fontSize = -1f)

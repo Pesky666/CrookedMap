@@ -41,20 +41,46 @@ public sealed class GameSessionManager : MonoBehaviour
 
     private void Start()
     {
-        titleScreen = GameObject.Find("TITLE_SCREEN");
-        UiButtonBeep.BindAll(uiAudioSource);
-
+        titleScreen = FindSceneObject("TITLE_SCREEN");
+        if (titleScreen == null)
+        {
+            Debug.LogError(
+                $"GAME SESSION SETUP ERROR in scene '{gameObject.scene.name}': required root GameObject " +
+                "'TITLE_SCREEN' was not found. Rename the title root to TITLE_SCREEN or update " +
+                "GameSessionManager before shipping this episode.",
+                this);
+            enabled = false;
+            return;
+        }
         var found = FindObjectsByType<PlayerController>(FindObjectsInactive.Include);
         Array.Sort(found, (left, right) =>
             string.Compare(left.name, right.name, StringComparison.OrdinalIgnoreCase));
         players.AddRange(found);
+        if (players.Count == 0)
+        {
+            Debug.LogError(
+                $"GAME SESSION SETUP ERROR in scene '{gameObject.scene.name}': no PlayerController " +
+                "components were found. Add one Bronch/Bramble player and one Pip player.",
+                this);
+            enabled = false;
+            return;
+        }
         foreach (var player in players) player.PrepareForTitleScreen();
+
+        ValidatePlayerIdentities();
+
+        if (EventSystem.current == null)
+            Debug.LogError(
+                $"GAME SESSION SETUP ERROR in scene '{gameObject.scene.name}': no active EventSystem " +
+                "was found. Menu buttons cannot receive keyboard/controller selection until one is added.",
+                this);
 
         var firstButton = BindButton("1 player Bronch", () => StartGame(1, PlayerCharacter.Bronch));
         BindButton("1 player Pip", () => StartGame(1, PlayerCharacter.Pip));
         BindButton("2 player", () => StartGame(2, PlayerCharacter.Bronch));
 
         BindOptionalOptionsButtons();
+        UiButtonBeep.BindAll(uiAudioSource);
         if (firstButton != null && EventSystem.current != null)
             EventSystem.current.SetSelectedGameObject(firstButton.gameObject);
     }
@@ -65,7 +91,10 @@ public sealed class GameSessionManager : MonoBehaviour
         var target = FindChildRecursive(titleScreen.transform, objectName);
         var button = target != null ? target.GetComponent<Button>() : null;
         if (button != null) button.onClick.AddListener(action);
-        else Debug.LogWarning($"TITLE_SCREEN button '{objectName}' was not found.", titleScreen);
+        else Debug.LogError(
+            $"GAME SESSION SETUP ERROR in scene '{gameObject.scene.name}': required Button " +
+            $"'{objectName}' was not found beneath TITLE_SCREEN. Found buttons: {DescribeButtons()}.",
+            titleScreen);
         return button;
     }
 
@@ -101,31 +130,92 @@ public sealed class GameSessionManager : MonoBehaviour
 
     private void StartGame(int count, PlayerCharacter onePlayerCharacter)
     {
-        PlayerCount = count;
-        PlayerController bronch = null;
-        PlayerController pip = null;
-        foreach (var player in players)
+        if (!TryResolvePlayer(PlayerCharacter.Bronch, out var bronch) ||
+            !TryResolvePlayer(PlayerCharacter.Pip, out var pip))
         {
-            if (player.name.Equals("BRONCH", StringComparison.OrdinalIgnoreCase)) bronch = player;
-            else if (player.name.Equals("PIP", StringComparison.OrdinalIgnoreCase)) pip = player;
+            Debug.LogError(
+                $"GAME SESSION START ABORTED in scene '{gameObject.scene.name}': expected exactly " +
+                "one PlayerController authored as Bronch/Bramble and one authored as Pip. " +
+                $"Discovered: {DescribePlayers()}.",
+                this);
+            return;
         }
+
+        PlayerCount = count;
 
         if (count == 1)
         {
             var selected = onePlayerCharacter == PlayerCharacter.Bronch ? bronch : pip;
-            selected ??= players.Count > 0 ? players[0] : null;
-            selected?.ConfigurePlayer(1, onePlayerCharacter);
+            selected.ConfigurePlayer(1, onePlayerCharacter);
+            foreach (var player in players)
+                if (player != null && player != selected) player.ConfigureAsSinglePlayerNpc();
+            PlayerController.SetPlayerPairCollisionIgnored(false);
         }
         else
         {
-            bronch?.ConfigurePlayer(1, PlayerCharacter.Bronch);
-            pip?.ConfigurePlayer(2, PlayerCharacter.Pip);
-            if (bronch != null && pip != null)
-                pip.Teleport((Vector2)bronch.transform.position + Vector2.right * 0.8f);
+            bronch.ConfigurePlayer(1, PlayerCharacter.Bronch);
+            pip.ConfigurePlayer(2, PlayerCharacter.Pip);
+            PlayerController.SetPlayerPairCollisionIgnored(true);
         }
 
         if (titleScreen != null) titleScreen.SetActive(false);
         MultiplayerCameraController.ConfigureActivePlayers();
+    }
+
+    private bool TryResolvePlayer(PlayerCharacter identity, out PlayerController result)
+    {
+        result = null;
+        var matches = 0;
+        foreach (var player in players)
+        {
+            if (player == null || player.AuthoredCharacter != identity) continue;
+            result = player;
+            matches++;
+        }
+        return matches == 1;
+    }
+
+    private void ValidatePlayerIdentities()
+    {
+        ValidatePlayerIdentity(PlayerCharacter.Bronch, "Bronch/Bramble");
+        ValidatePlayerIdentity(PlayerCharacter.Pip, "Pip");
+    }
+
+    private void ValidatePlayerIdentity(PlayerCharacter identity, string displayName)
+    {
+        var count = 0;
+        foreach (var player in players)
+            if (player != null && player.AuthoredCharacter == identity) count++;
+        if (count == 1) return;
+
+        Debug.LogError(
+            $"GAME SESSION SETUP ERROR in scene '{gameObject.scene.name}': expected exactly one " +
+            $"PlayerController with Authored Character '{displayName}', but found {count}. " +
+            $"Discovered: {DescribePlayers()}. Set Authored Character on the player prefab/Inspector; " +
+            "GameObject names may be changed freely.",
+            this);
+    }
+
+    private string DescribePlayers()
+    {
+        if (players.Count == 0) return "none";
+        var descriptions = new List<string>();
+        foreach (var player in players)
+        {
+            if (player == null) continue;
+            descriptions.Add($"'{player.name}' ({player.AuthoredCharacter})");
+        }
+        return descriptions.Count == 0 ? "none" : string.Join(", ", descriptions);
+    }
+
+    private string DescribeButtons()
+    {
+        if (titleScreen == null) return "TITLE_SCREEN missing";
+        var buttons = titleScreen.GetComponentsInChildren<Button>(true);
+        if (buttons.Length == 0) return "none";
+        var names = new List<string>();
+        foreach (var button in buttons) names.Add($"'{button.name}'");
+        return string.Join(", ", names);
     }
 
     private static Transform FindChildRecursive(Transform parent, string childName)

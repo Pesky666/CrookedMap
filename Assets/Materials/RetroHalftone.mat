@@ -25,13 +25,13 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _ColorLevels: 5.88
-    - _DitherStrength: 0.635
-    - _HalftoneScale: 2.99
-    - _NoiseStrength: 0.0445
+    - _ColorLevels: 7.61
+    - _DitherStrength: 0.691
+    - _HalftoneScale: 2.02
+    - _NoiseStrength: 0.0265
     - _RGBSplit: 0.89
-    - _ScanlineSpacing: 3.83
-    - _ScanlineStrength: 0.335
+    - _ScanlineSpacing: 5.46
+    - _ScanlineStrength: 0.228
     - _VignetteStrength: 0.5
     m_Colors: []
   m_BuildTextureStacks: []

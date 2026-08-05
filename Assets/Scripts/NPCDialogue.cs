@@ -76,7 +76,13 @@ public sealed class NPCDialogue : MonoBehaviour
 
     private void Update()
     {
-        if (!conversationOpen || !AdvancePressed()) return;
+        if (!conversationOpen || currentPlayerController == null) return;
+        if (PlayerSlotInput.InventoryCancelPressed(currentPlayerController.PlayerSlot))
+        {
+            CloseConversation();
+            return;
+        }
+        if (!AdvancePressed()) return;
         AdvanceConversation();
     }
 
@@ -98,6 +104,8 @@ public sealed class NPCDialogue : MonoBehaviour
         if (!collision.gameObject.CompareTag("Player")) return;
         if (GetComponent<ArmWrestleOpponent>()?.ArmWrestles == true) return;
         if (GetComponent<TankardShuffleOpponent>()?.OffersTankardShuffle == true) return;
+        if (GetComponent<QuestOfferDialogue>()?.OffersQuest == true) return;
+        if (GetComponent<ItemPurchaseRedeemDialogue>()?.IsActive == true) return;
         var playerController = collision.gameObject.GetComponent<PlayerController>();
         if (playerController == null || !playerController.IsPlaying) return;
         ResolveSceneUi();
@@ -221,7 +229,13 @@ public sealed class NPCDialogue : MonoBehaviour
         if (dialoguePanel != null && advanceButton == null)
         {
             var candidate = FindChildRecursive(dialoguePanel.transform, "BUTTON");
-            if (candidate != null) advanceButton = candidate.gameObject;
+            if (candidate != null)
+                advanceButton = candidate.gameObject;
+            else
+            {
+                var button = dialoguePanel.GetComponentInChildren<Button>(true);
+                if (button != null) advanceButton = button.gameObject;
+            }
         }
         if (dialoguePanel != null && dialogueText == null)
         {

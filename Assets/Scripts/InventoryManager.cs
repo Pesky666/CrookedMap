@@ -6,6 +6,7 @@ using UnityEngine.InputSystem;
 
 public sealed class InventoryManager : MonoBehaviour
 {
+    public enum UseEffect { None, GrantItem }
     [SerializeField] private Font inventoryFont;
 
     private sealed class InventoryItem
@@ -14,7 +15,13 @@ public sealed class InventoryManager : MonoBehaviour
         public string Name;
         public string Description;
         public Sprite Icon;
+        public Texture2D IconTexture;
         public int Quantity;
+        public UseEffect Effect;
+        public string RewardId;
+        public string RewardName;
+        public string RewardDescription;
+        public Sprite RewardIcon;
     }
 
     private readonly List<InventoryItem> items = new();
@@ -45,12 +52,16 @@ public sealed class InventoryManager : MonoBehaviour
             CloseInventory();
             return;
         }
-        if (items.Count < 2) return;
-        if (PlayerSlotInput.InventoryLeftPressed(slot)) SelectRelative(-1);
-        if (PlayerSlotInput.InventoryRightPressed(slot)) SelectRelative(1);
+        if (items.Count >= 2)
+        {
+            if (PlayerSlotInput.InventoryLeftPressed(slot)) SelectRelative(-1);
+            if (PlayerSlotInput.InventoryRightPressed(slot)) SelectRelative(1);
+        }
+        if (CanUseSelectedItem() && PlayerSlotInput.AttackPressed(slot)) UseSelectedItem();
     }
 
-    public bool AddItem(string id, string displayName, string description = "", Sprite icon = null, bool stackable = false)
+    public bool AddItem(string id, string displayName, string description = "", Sprite icon = null, bool stackable = false,
+        UseEffect useEffect = UseEffect.None, string rewardId = "", string rewardName = "", string rewardDescription = "", Sprite rewardIcon = null)
     {
         if (string.IsNullOrWhiteSpace(id)) return false;
         var existing = items.Find(item => string.Equals(item.Id, id, System.StringComparison.OrdinalIgnoreCase));
@@ -68,7 +79,13 @@ public sealed class InventoryManager : MonoBehaviour
                 ? "NO DESCRIPTION. MYSTERIOUS."
                 : description.Trim(),
             Icon = icon,
-            Quantity = 1
+            IconTexture = icon != null ? null : ResolveKnownItemTexture(id),
+            Quantity = 1,
+            Effect = useEffect,
+            RewardId = rewardId,
+            RewardName = rewardName,
+            RewardDescription = rewardDescription,
+            RewardIcon = rewardIcon
         });
         selectedIndex = items.Count - 1;
         return true;
@@ -98,6 +115,23 @@ public sealed class InventoryManager : MonoBehaviour
     private void SelectRelative(int direction)
     {
         selectedIndex = (selectedIndex + direction + items.Count) % items.Count;
+    }
+
+    private bool CanUseSelectedItem()
+    {
+        return items.Count > 0 && items[Mathf.Clamp(selectedIndex, 0, items.Count - 1)].Effect != UseEffect.None;
+    }
+
+    private void UseSelectedItem()
+    {
+        if (!CanUseSelectedItem()) return;
+        var item = items[Mathf.Clamp(selectedIndex, 0, items.Count - 1)];
+        if (item.Effect != UseEffect.GrantItem || string.IsNullOrWhiteSpace(item.RewardId)) return;
+        if (HasItem(item.RewardId)) return;
+        if (!AddItem(item.RewardId, item.RewardName, item.RewardDescription, item.RewardIcon)) return;
+        RemoveItem(item.Id);
+        var pickup = Resources.Load<AudioClip>("SFX/PickUp");
+        owner?.PlayOneShot(pickup, .7f);
     }
 
     public bool TryOpenInventory()
@@ -152,7 +186,7 @@ public sealed class InventoryManager : MonoBehaviour
         if (inventoryFont != null) GUI.skin.label.font = inventoryFont;
         GUI.skin.label.fontSize = 14;
         var ownerName = owner != null ? owner.name : "PLAYER";
-        GUI.Label(new Rect(0, 16, virtualWidth, 24), $"{ownerName} ITEMS");
+        GUI.Label(new Rect(0, 16, virtualWidth, 24), $"{ownerName}'S ITEMS");
 
         if (items.Count == 0)
         {
@@ -179,15 +213,28 @@ public sealed class InventoryManager : MonoBehaviour
         }
 
         var selected = items[Mathf.Clamp(selectedIndex, 0, items.Count - 1)];
-        GUI.skin.label.fontSize = 10;
-        var nameRect = new Rect((virtualWidth - 128f) * 0.5f, 45, 128, 18);
+        // Keep item names on one line in both full-screen and split-screen inventories.
+        var nameWidth = virtualWidth - 12f;
+        GUI.skin.label.fontSize = virtualWidth < 200f ? 8 : 10;
+        var nameRect = new Rect((virtualWidth - nameWidth) * 0.5f, 45, nameWidth, 18);
         DrawOutline(nameRect, 1);
         GUI.Label(nameRect, selected.Quantity > 1
             ? $"{selected.Name.ToUpperInvariant()} x{selected.Quantity}"
             : selected.Name.ToUpperInvariant());
         GUI.skin.label.fontSize = 7;
-        GUI.Label(new Rect(10, 125, virtualWidth - 20, 32), selected.Description.ToUpperInvariant());
-        if (items.Count > 1) GUI.Label(new Rect(0, 101, virtualWidth, 14), "<  SELECT  >");
+        GUI.Label(new Rect(10, 137, virtualWidth - 20, 28), selected.Description.ToUpperInvariant());
+        if (selected.Effect != UseEffect.None)
+        {
+            var useRect = new Rect((virtualWidth - 58f) * .5f, 105, 58, 16);
+            DrawOutline(useRect, 1);
+            GUI.Label(useRect, "USE");
+            if (Event.current.type == EventType.MouseDown && useRect.Contains(Event.current.mousePosition))
+            {
+                UseSelectedItem();
+                Event.current.Use();
+            }
+        }
+        else if (items.Count > 1) GUI.Label(new Rect(0, 105, virtualWidth, 14), "<  SELECT  >");
 
         RestoreGui(previousMatrix, previousAlignment, previousFontSize, previousFont, previousColor);
     }
@@ -202,6 +249,20 @@ public sealed class InventoryManager : MonoBehaviour
     {
         if (item.Icon == null || item.Icon.texture == null)
         {
+            if (item.IconTexture != null)
+            {
+                var availableTexture = new Rect(slot.x + 4, slot.y + 4, slot.width - 8, slot.height - 8);
+                var textureAspect = item.IconTexture.width / Mathf.Max(1f, item.IconTexture.height);
+                var textureWidth = Mathf.Min(availableTexture.width, availableTexture.height * textureAspect);
+                var textureHeight = Mathf.Min(availableTexture.height, availableTexture.width / Mathf.Max(0.01f, textureAspect));
+                var textureDestination = new Rect(
+                    availableTexture.center.x - textureWidth * .5f,
+                    availableTexture.center.y - textureHeight * .5f,
+                    textureWidth,
+                    textureHeight);
+                GUI.DrawTexture(textureDestination, item.IconTexture, ScaleMode.StretchToFill, true);
+                return;
+            }
             GUI.skin.label.fontSize = 10;
             GUI.Label(slot, GetItemMark(item));
             return;
@@ -224,6 +285,15 @@ public sealed class InventoryManager : MonoBehaviour
             spriteRect.width / texture.width,
             spriteRect.height / texture.height);
         GUI.DrawTextureWithTexCoords(destination, texture, uv, true);
+    }
+
+    private static Texture2D ResolveKnownItemTexture(string itemId)
+    {
+        if (string.Equals(itemId, "LOTTERY_TICKET", System.StringComparison.OrdinalIgnoreCase))
+            return Resources.Load<Texture2D>("Sprites/LotteryTicket");
+        if (string.Equals(itemId, "RAT_RING", System.StringComparison.OrdinalIgnoreCase))
+            return Resources.Load<Texture2D>("Sprites/RatRing");
+        return null;
     }
 
     private static void DrawOutline(Rect rect, int thickness)

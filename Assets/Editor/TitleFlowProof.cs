@@ -62,14 +62,14 @@ public static class TitleFlowProof
     private static void ProveTitleFlow()
     {
         var players = UnityEngine.Object.FindObjectsByType<PlayerController>(FindObjectsInactive.Include);
-        var bronch = players.FirstOrDefault(player => player.name.Equals("BRONCH", StringComparison.OrdinalIgnoreCase));
-        var pip = players.FirstOrDefault(player => player.name.Equals("PIP", StringComparison.OrdinalIgnoreCase));
-        Require(bronch != null, "The authored BRONCH Player was not present.");
-        Require(pip != null, "The authored PIP Player was not present.");
+        var bronch = players.FirstOrDefault(player => player.AuthoredCharacter == PlayerCharacter.Bronch);
+        var pip = players.FirstOrDefault(player => player.AuthoredCharacter == PlayerCharacter.Pip);
+        Require(bronch != null, "The Player authored as Bronch/Bramble was not present.");
+        Require(pip != null, "The Player authored as Pip was not present.");
         Require(bronch.gameObject.activeSelf && pip.gameObject.activeSelf,
             "A Player root was deactivated or removed during title setup.");
         Require(bronch.gameObject.scene.path == ScenePath,
-            "BRONCH was moved out of the authored Episode 1 scene.");
+            "The Bronch/Bramble Player was moved out of the authored Episode 1 scene.");
         Require(pip.gameObject.scene.path == ScenePath,
             "PIP was moved out of the authored Episode 1 scene.");
         RequireDialogueHidden();

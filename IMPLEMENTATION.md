@@ -2,6 +2,13 @@
 
 This is the living implementation guide for the Unity 6 prototype. Update it whenever gameplay architecture, controls, scene requirements, or authoring workflows change.
 
+## Item icon assets
+
+Keep new inventory artwork in `Assets/Resources/Sprites/Items/`, with a stable PascalCase
+filename (for example `CheeseWheel.png`). The current `LotteryTicket.png` and
+`RatRing.png` remain in `Assets/Resources/Sprites/`; the inventory falls back to their
+imported textures if Unity does not expose their sprite-sheet sub-assets at runtime.
+
 ## Contents
 
 - [Version Status](#version-status)
@@ -12,7 +19,11 @@ This is the living implementation guide for the Unity 6 prototype. Update it whe
   - [EnemyBehaviour](#enemybehaviour)
   - [PushableObject2D](#pushableobject2d)
   - [InventoryManager](#inventorymanager)
+  - [ItemPurchaseRedeemDialogue](#itempurchaseredeemdialogue)
+  - [ItemAttractionBehaviour](#itemattractionbehaviour)
   - [QuestItemPickup](#questitempickup)
+  - [DropOnDeath](#dropondeath)
+  - [QuestOfferDialogue](#questofferdialogue)
   - [FishingSpot](#fishingspot)
   - [PauseMenuController and AudioVolumePanel](#pausemenucontroller-and-audiovolumepanel)
   - [ArmWrestleOpponent](#armwrestleopponent)
@@ -26,6 +37,7 @@ This is the living implementation guide for the Unity 6 prototype. Update it whe
   - [Authoring one action with several NPC reactions](#authoring-one-action-with-several-npc-reactions)
 - [UI Hierarchy](#ui-hierarchy)
 - [Creating the Rake Quest on NPC_1](#creating-the-rake-quest-on-npc_1)
+- [Example: Vetch, Rat King, and Crown](#example-vetch-rat-king-and-crown)
 - [Tags and Physics](#tags-and-physics)
 - [Relevant Files](#relevant-files)
 - [Asset organization](#asset-organization)
@@ -60,12 +72,13 @@ This checkpoint contains the playable movement/combat loop, health and death, en
 | Action | Player 1 keyboard | Player 2 keyboard | Each gamepad |
 | --- | --- | --- | --- |
 | Move | WASD | Arrow keys | Left stick or D-pad |
-| Prepare/attack/dialogue | E or Space | Enter or Right Ctrl | South button |
-| Fish: cast / catch | E or Space | Enter or Right Ctrl | South button |
+| Prepare/attack/dialogue | E | 0 | South button |
+| Fish: cast / catch | E | 0 | South button |
 | Toggle shared tasks | Tab | `/` | D-pad up |
 | Toggle own inventory | I | O | North button |
-| Close own inventory | Escape | Backspace | East button |
-| Toggle / close Pause | Escape | Backspace | Start button |
+| Back / close own inventory | Q | Right Ctrl | East button |
+| Dialogue yes/no selection | `[` / `]` | `,` / `.` | D-pad left / right |
+| Toggle / close Options | Escape (global) | Escape (global) | Start button |
 | Previous inventory item | `[` | `,` | D-pad left or left shoulder |
 | Next inventory item | `]` | `.` | D-pad right or right shoulder |
 | Restart after death | Attack, after one second | Attack, after one second | South button |
@@ -77,9 +90,14 @@ choice buttons.
 Movement stops while preparing an attack, attacking, recovering, viewing the task list,
 holding a conversation, or viewing the inventory.
 
+While a normal NPC conversation, quest offer, purchase offer, or location dialogue is
+open, the owning Player's **Back** control closes it (Q for Player 1, Right Ctrl for
+Player 2). Escape remains reserved exclusively for the Options screen.
+
 The authored Pause screen freezes the game. Its control reference is also visible while
-paused: **Bronch** uses WASD / E or Space / I / Escape; **Pip** uses arrows / Enter or
-Right Ctrl / O / Backspace. Both use left stick or D-pad / South / North / Start on a
+paused: **Bronch** uses WASD / E / I / Q; **Pip** uses arrows / 0 / O /
+Right Ctrl. Escape is the shared keyboard key for Options; both use left stick or
+D-pad / South / North / Start on a
 gamepad.
 
 Controls poll the Input System devices directly. The project does not use a generated
@@ -92,8 +110,14 @@ Input Actions asset.
 Owns player movement, facing, attack timing, health, contact damage, death, restarting, and heart presentation.
 
 - Player-owned `Collider2D` pairs ignore one another, so Bronch and Pip can overlap and
-  pass without applying physics forces or pushing. Their collisions with the world,
-  enemies, pickups, exits, and location volumes remain enabled.
+  pass without applying physics forces or pushing in two-player mode. In one-player
+  mode, the unselected character becomes a kinematic scene NPC instead: pair collisions
+  are enabled so the selected Player can bump them and use their authored `NPCDialogue`,
+  but the inactive character cannot be pushed. Their collisions with the world, enemies,
+  pickups, exits, and location volumes remain enabled.
+- Title selection clears transient movement/input locks before configuring either active
+  Player. A dialogue, inventory, or previous one-player NPC interaction therefore cannot
+  leave Player 1 locked when a two-player run starts.
 - Room collision is authored per location. `PlayerLocationVolume` never creates or
   supplies a room collider, and Player movement is not clamped to its outline; add
   your own non-trigger `Collider2D` walls/TilemapCollider2D objects to keep Players in
@@ -135,7 +159,10 @@ Owns player movement, facing, attack timing, health, contact damage, death, rest
   current walk-facing sprite while attacking; `Resources/SFX/SwordSwipe.wav` plays at
   swing start.
 - The normal sword sprite is followed briefly by `SwordGone.png`.
-- Enemy collision blocks movement and causes contact damage.
+- Enemy collision blocks movement and causes contact damage. Damage additionally uses
+  the Player's `Enemy Contact Damage Range` (1.1 world units by default), measured from
+  the actual `EnemyBehaviour` root, so a mistakenly oversized enemy collider cannot
+  hurt a Player from afar.
 - Death displays the Canvas child named `Death`.
 
 ### EnemyBehaviour
@@ -146,6 +173,9 @@ Owns enemy health and damage feedback.
 - `TakeDamage(int)` reduces health.
 - Flashes when hit and disappears on death.
 - May progress a configured task on death.
+- On startup, it normalises the required authored `BoxCollider2D` and `Rigidbody2D`
+  into a solid, simulated kinematic body (no trigger and no rounded edge radius), so
+  sprite-scale or visual prefab overrides cannot make an enemy pass-through.
 
 ### PushableObject2D
 
@@ -175,11 +205,14 @@ Owns the player's collected quest items, current selection, and inventory overla
 - Every Player owns a separate `InventoryManager`; pickups are added to the inventory
   on the Player collider that collected them, and NPC handoffs inspect that same Player.
 - The inventory is hidden during play and toggled with I or gamepad north.
-- Opening it locks movement/combat for its owner only. The same toggle, Escape, or
+- Opening it locks movement/combat for its owner only. The same toggle, Q / Right Ctrl, or
   gamepad east closes it; the other Player remains controllable.
 - Its full-screen 320x180 virtual layout is inspired by *Minit*: black background,
-  white `ITEMS` heading, a centered horizontal row of bordered slots, selected-item
-  name, and a short description. The layout scales uniformly to the game view.
+  a possessive player heading (for example, `BRAMBLE'S ITEMS`), a centered horizontal
+  row of bordered slots, selected-item name, and a short description. The item-name
+  frame expands to the available viewport width and reduces its font in split-screen,
+  keeping standard multi-word item names on one line. The layout scales uniformly to
+  the game view.
 - In two-player mode, an open inventory forces the cameras into private left/right
   views and draws only inside its owner's half. Both inventories can be open and
   operated independently; neither inventory obscures or locks the other Player's view.
@@ -189,8 +222,99 @@ Owns the player's collected quest items, current selection, and inventory overla
 - The overlay can open while empty and displays an explicit empty-state message.
 - An inventory cannot open while another system has locked its owner, and the shared
   task list cannot open over either Player's inventory.
+- Items can optionally carry a reusable **Use Effect**. Such an item displays a bordered
+  `USE` control; click it or press that Player's Action key. The built-in `Grant Item`
+  effect consumes the selected item and adds its configured reward, with its authored
+  icon, to the same Player's inventory. Completing a use action plays the shared
+  `Assets/Resources/SFX/PickUp.wav` sound.
 
 The Player prefab requires one `InventoryManager` component.
+
+### ItemPurchaseRedeemDialogue
+
+Reusable bump interaction for an NPC that sells an inventory item. It uses the normal
+shared Dialogue panel and its authored Button; it does not need `NPCDialogue` on the
+same NPC.
+
+- Any active Player may buy their own item. Gold and inventory are
+  always read from the Player who bumped the NPC.
+- **Price**, purchased item ID/name/icon, dialogue, and optional use-reward item
+  ID/name/description/icon are Inspector data.
+- The purchased item can be configured to reveal its reward from the Player's own
+  inventory with the generic `Grant Item` use effect.
+- It locks only the interacting Player while the dialogue is open and requires the
+  Player to step away before reopening.
+
+For Dave's lottery: attach it to `DAVE`, set Price `1`, Purchased Item ID
+`LOTTERY_TICKET`, Reward Item ID `RAT_RING`, and the authored LotteryTicket/RatRing
+sprites. Both Pip and Bramble can independently buy and use tickets, so each can hold
+a Rat Ring.
+
+### ItemAttractionBehaviour
+
+Reusable enemy movement override driven by a Player-held inventory item. Add it beside
+`EnemyBehaviour` on an authored enemy prefab or instance.
+
+- **Required Item ID** selects the held item; **Restrict To Character** is optional.
+- With **Only Same Location** enabled, it follows only eligible Players whose current
+  `PlayerLocationVolume` matches the enemy's volume.
+- It chooses the nearest eligible Player, moves at **Attraction Speed**, and stops at
+  **Stopping Distance**. When no player qualifies, `EnemyBehaviour` resumes its
+  authored patrol.
+
+For rats: set Required Item ID `RAT_RING`, leave Restrict To Character off, and attach
+it to every rat. Any ring-holding Pip or Bramble will then attract the rats.
+
+For the Episode 1 proof, use **Tools → Crooked Map → Configure Dave Lottery and Rat
+Rings** with the scene open. It attaches/configures the reusable sale dialogue on
+`DAVE` and attaches item attraction to all authored enemy roots whose names begin with
+`Rat`; save the scene afterwards.
+
+#### Example: Dave's lottery ticket and the Rat Ring
+
+This is an authored purchase-and-use interaction; it works for either Pip or Bramble and keeps
+their gold, tickets, and rings separate.
+
+1. Select the authored `DAVE` NPC in the Pub. Add **Item Purchase Redeem Dialogue**
+   (remove or leave `NPCDialogue`; it automatically defers while the sale component is
+   enabled).
+2. Enter these values in **Sale**:
+
+   | Field | Value |
+   | --- | --- |
+   | Price | `1` |
+   | Purchased Item ID | `LOTTERY_TICKET` |
+   | Purchased Item Name | `LOTTERY TICKET` |
+   | Purchase Prompt | `ONE GROAT FOR A TICKET?` |
+   | Purchase Success | `CHECK YOUR ITEMS.` |
+   | Buy Label / Decline Label | `BUY` / `NO` |
+
+3. Enter these values in the ticket's optional **Use Reward** fields:
+
+   | Field | Value |
+   | --- | --- |
+   | Reward Item ID | `RAT_RING` |
+   | Reward Item Name | `RAT RING` |
+   | Reward Description | `THE RATS SEEM TO LIKE IT.` |
+   | Purchased Item Icon | `Resources/Sprites/LotteryTicket` |
+   | Reward Item Icon | `Resources/Sprites/RatRing` |
+
+4. Bump Dave and choose **BUY**. The bumping Player spends one GP and gains a ticket
+   using the authored `LotteryTicket` sprite. Open that Player's inventory, select the
+   ticket, and click **USE** (or press that Player's Action key). The ticket is consumed
+   and the same Player gains `RAT_RING`, using the authored `RatRing` sprite. A Player
+   already holding a ring is not charged for another ticket. Choose **BUY** or **NO** by clicking its UI button, or use the
+   non-conflicting dialogue-selection controls: `[` / `]` for Bramble, `,` / `.` for
+   Pip, or gamepad D-pad left/right; press Interact to confirm. Options remains Escape /
+   Start and is never reused by this dialogue.
+5. Select every authored rat root (`Rat1`, `Rat2`, and any later rat prefab instance)
+   and add **Item Attraction Behaviour**. Set **Required Item ID** to `RAT_RING`, leave
+   **Restrict To Character** unchecked, leave **Only Same Location** checked, and tune
+   **Attraction Speed** / **Stopping Distance** to taste.
+
+Both players can buy and use their own ticket in two-player mode. A rat chooses the
+nearest eligible ring-holder in its current location, so it can switch between Pip and
+Bramble as they move.
 
 ### QuestItemPickup
 
@@ -207,6 +331,34 @@ Represents an item placed manually in a scene.
   when touched by the Player.
 - Can complete a task when collected.
 - Disables its GameObject after successful collection.
+
+### DropOnDeath
+
+`DropOnDeath` reveals authored scene objects when its `EnemyBehaviour` dies. Add it to
+an enemy and assign one or more pre-placed, inactive **Drops**. Drops must be siblings
+or other scene objects, never children of the enemy that is destroyed. They activate at
+the enemy position plus **Drop Offset**. This is generic: Crown, key, food, and other
+pickups all use the same component.
+
+### QuestOfferDialogue
+
+`QuestOfferDialogue` is the reusable normal-Dialogue-panel yes/no quest offer. Add it to
+an NPC (alongside `NPCDialogue` if desired; this component takes interaction priority).
+It requires the usual NPC physics: a non-trigger `BoxCollider2D` and a kinematic,
+zero-gravity `Rigidbody2D`, which it enforces at runtime.
+On contact it displays **Prompt** with authored **Yes Label** and **No Label** buttons.
+Accepting unlocks **Task Id** / **Task Title** / **Task Target**, then shows **Accepted
+Dialogue**. Subsequent talks show **Reminder Dialogue** until the Player has **Required
+Item Id**. The item is optionally consumed, the task completes, and **Completed Dialogue**
+shows. It has no episode-specific branches and supports either player through the same
+Dialogue UI.
+
+The normal Action button chooses Yes while the offer is open; the ordinary UI buttons
+remain available for mouse/touch. The `CONTINUE` button or Action closes result lines.
+Quest offers retry while a Player remains in contact after title selection, then require
+that Player to separate before the same offer can open again. The shared Dialogue panel
+may use either a child named `BUTTON` or any authored child `Button` (the current scene's
+`AdvanceButton`), so NPC quest offers do not need an `NPCDialogue` component as well.
 
 ### FishingSpot
 
@@ -264,7 +416,7 @@ immediately, while the SFX value applies to Player one-shots and UI button beeps
 
 The Canvas-owned `PauseMenuController` toggles the authored inactive `PAUSE_SCREEN` root
 and sets `Time.timeScale` to zero while it is open. It exposes an authored **Resume**
-button and opens it on Escape for Bronch/Player 1, Backspace for Pip/Player 2, or Start
+button and opens it on the shared Escape key or Start
 on either assigned gamepad. `PAUSE_SCREEN` contains the `AudioVolumePanel` with its
 Music/SFX sliders and live numeric labels, plus the character-specific controls reference.
 The root is deliberately inactive in the saved scene and is only shown through the
@@ -306,7 +458,7 @@ Reusable NPC mini-game component for a one-coin arm-wrestle gamble.
   `NPCDialogue` on that object.
 - Bumping the NPC reuses the normal `Dialogue` panel for its choice. Its authored button
   becomes `SURE!`, and a matching temporary `NOT A CHANCE` button is created beside it;
-  attack (`E`/Space or gamepad south) and Escape/backspace/gamepad east remain equivalent
+  attack (`E` for Player 1, `0` for Player 2, or gamepad south) and Q/Right Ctrl/gamepad east remain equivalent
   keyboard/controller shortcuts.
 - During a five-second round, both power bars begin empty. Mash attack to fill the Player
   bar on the left before the opponent fills the right bar. The winner receives one coin;
@@ -337,7 +489,7 @@ Owns collision-based NPC interaction and dialogue presentation.
   rendered frame. Collisions from visible but uncontrolled pre-title Players are
   ignored, so dialogue cannot begin until a title choice enables that Player.
 - Dialogue stages support ordered conversations containing both NPC and Player lines.
-- The first line appears on contact. Press gamepad A (button south), E, or Space to
+- The first line appears on contact. Press gamepad A (button south) or E to
   advance one line. Advancing past the final line closes the conversation.
 - `NPCDialogue` finds the `BUTTON` child below `Dialogue` case-insensitively, shows it
   while a conversation is active, and hides it when dialogue closes. If `BUTTON`
@@ -389,8 +541,10 @@ Owns the generic title/session flow on the existing `TITLE_SCREEN` UI.
   visibly in the scene but uncontrolled. Two-player mode enables both. The session flow
   never deactivates, hides, destroys, or moves the authored Player roots.
 - Selection clears the input guard immediately unless that Player's action button is
-  physically held during the click; this prevents the chosen character from remaining
-  movement-suppressed after the title closes.
+  physically held during the click. A held action is polled until it is physically
+  released rather than relying on a one-frame release event. The guard suppresses only
+  an accidental action/attack and never movement, so Player 1 responds immediately
+  after using Submit to choose two-player mode.
 - Players and the session composition root are scene-scoped. They never call
   `DontDestroyOnLoad`, so Bronch/Pip remain in the authored episode scene hierarchy
   and a newly loaded standalone episode receives a fresh session.
@@ -406,6 +560,14 @@ Owns the generic title/session flow on the existing `TITLE_SCREEN` UI.
   connected automatically without altering their text.
 - Activates/configures the authored Bronch/Pip Player prefab instances; it does not
   generate episode rooms or content.
+- Player discovery uses each `PlayerController` component's serialized
+  `Authored Character`, not its GameObject name. You may rename `BRONCH` to `BRAMBLE`
+  or use different hierarchy names in later episodes without changing code.
+- Each episode must contain exactly one Player authored as Bronch/Bramble and exactly
+  one authored as Pip. Missing or duplicate identities log a `GAME SESSION SETUP ERROR`
+  that lists every discovered player and its configured identity.
+- Missing `TITLE_SCREEN` or required title Buttons also emit explicit setup errors with
+  the current scene and discovered Button names. Options UI remains optional.
 
 ### PlayerLocationVolume and multiplayer cameras
 
@@ -659,6 +821,39 @@ Completes Task Id: FIND_RAKE
 4. The NPC displays its completed dialogue.
 
 The player does not need to open or select the Rake before handing it over.
+
+## Example: Vetch, Rat King, and Crown
+
+Episode 1 now preconfigures `VETCH` and the inactive `RAT_CROWN` for this flow. Vetch's
+`QuestOfferDialogue` is authored as:
+
+```text
+Prompt: NEED A QUEST?
+Yes Label: YES
+No Label: NO
+Accepted Dialogue: KILL THE RAT KING. BRING ME HIS CROWN.
+Reminder Dialogue: BRING ME THE RAT KING'S CROWN.
+Completed Dialogue: THE CROWN! DISGUSTING. PERFECT.
+Task Id: RAT_KING
+Task Title: KILL THE RAT KING
+Task Target: 1
+Required Item Id: RAT_KING_CROWN
+Consume Required Item: enabled
+```
+
+`RAT_CROWN` starts inactive and has `QuestItemPickup`:
+
+```text
+Item Id: RAT_KING_CROWN
+Item Name: RAT KING CROWN
+Completes Task Id: [blank]
+```
+
+When you add the authored `RAT_KING` enemy, add `EnemyBehaviour` and `DropOnDeath` to it.
+Assign `RAT_CROWN` to that component's **Drops** list; do not parent the Crown under Rat
+King. Killing him reveals the Crown, touching it adds it to the inventory, and returning
+to Vetch consumes it and completes `RAT_KING`. The task completes on hand-in, not merely
+on killing the enemy, so the player must bring the Crown back.
 
 ## Tags and Physics
 

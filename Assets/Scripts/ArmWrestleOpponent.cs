@@ -91,7 +91,7 @@ public sealed class ArmWrestleOpponent : MonoBehaviour
         roundEndsAt = Time.unscaledTime + roundSeconds;
         nextOpponentMashAt = Time.unscaledTime + Random.Range(.1f, .22f);
         HideChoiceButtons();
-        SetDialogueText(challenger.PlayerSlot == 1 ? "MASH E / SPACE!" : "MASH ENTER / RIGHT CTRL!");
+        SetDialogueText(challenger.PlayerSlot == 1 ? "MASH E!" : "MASH ENTER!");
         LocationMusicDirector.BeginArmWrestleTheme();
     }
 
@@ -151,15 +151,15 @@ public sealed class ArmWrestleOpponent : MonoBehaviour
         if (sureButton != null)
         {
             SetButtonLabel(sureButton, "SURE!");
-            sureAction = BeginRound;
-            sureButton.onClick.AddListener(sureAction);
-            sureButton.gameObject.SetActive(true);
             if (declineButton == null)
             {
                 declineButton = Instantiate(sureButton, sureButton.transform.parent);
                 declineButton.name = "NOT A CHANCE";
                 if (declineButton.transform is RectTransform rect) rect.anchoredPosition += new Vector2(150f, 0f);
             }
+            sureAction = BeginRound;
+            sureButton.onClick.AddListener(sureAction);
+            sureButton.gameObject.SetActive(true);
             SetButtonLabel(declineButton, "NOT A CHANCE");
             declineAction = () => ShowResult("NOT A CHANCE.");
             declineButton.onClick.AddListener(declineAction);
@@ -258,7 +258,9 @@ public sealed class ArmWrestleOpponent : MonoBehaviour
         if (sureButton == null)
         {
             var found = FindChild(dialoguePanel.transform, "BUTTON");
-            sureButton = found != null ? found.GetComponent<Button>() : null;
+            sureButton = found != null
+                ? found.GetComponent<Button>()
+                : dialoguePanel.GetComponentInChildren<Button>(true);
         }
     }
 

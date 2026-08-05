@@ -16,6 +16,8 @@ public sealed class PlayerController : MonoBehaviour
     private static readonly List<PlayerController> instances = new();
 
     [Header("Movement")]
+    [Tooltip("Stable scene/prefab identity used by GameSessionManager. This does not depend on the GameObject name.")]
+    [SerializeField] private PlayerCharacter authoredCharacter = PlayerCharacter.Bronch;
     [SerializeField] private float moveSpeed = 3.4f;
 
     [Header("Combat")]
@@ -27,6 +29,8 @@ public sealed class PlayerController : MonoBehaviour
     [SerializeField, Min(0f)] private float swordLungeDistance = 0.3f;
     [SerializeField] private float recoveryTime = 0.06f;
     [SerializeField] private float contactInvulnerability = 0.8f;
+    [Tooltip("Maximum centre-to-centre distance at which an Enemy collision can cause contact damage.")]
+    [SerializeField, Min(0.01f)] private float enemyContactDamageRange = 1.1f;
     [SerializeField] private float restartDelay = 1f;
     [Header("Scene UI")]
     [SerializeField] private GameObject deathPanel;
@@ -93,6 +97,7 @@ public sealed class PlayerController : MonoBehaviour
     public bool IsInputLocked => inputLocked;
     public int PlayerSlot => playerSlot;
     public PlayerCharacter Character => character;
+    public PlayerCharacter AuthoredCharacter => authoredCharacter;
     public string CurrentLocationId => currentLocationId;
     public InventoryManager Inventory => GetComponent<InventoryManager>();
     public bool IsPlaying => gameplayReady;
@@ -105,6 +110,7 @@ public sealed class PlayerController : MonoBehaviour
     private void Awake()
     {
         if (!instances.Contains(this)) instances.Add(this);
+        character = authoredCharacter;
 
         //idleSprite = Resources.Load<Sprite>("Sprites/Player_base");
         //walkA = Resources.Load<Sprite>("Sprites/Player_walk_1");
@@ -160,6 +166,28 @@ public sealed class PlayerController : MonoBehaviour
         }
     }
 
+    public static void SetPlayerPairCollisionIgnored(bool ignored)
+    {
+        for (var firstIndex = 0; firstIndex < instances.Count; firstIndex++)
+        {
+            var first = instances[firstIndex];
+            if (first == null) continue;
+            var firstColliders = first.GetComponentsInChildren<Collider2D>(true);
+            for (var secondIndex = firstIndex + 1; secondIndex < instances.Count; secondIndex++)
+            {
+                var second = instances[secondIndex];
+                if (second == null) continue;
+                var secondColliders = second.GetComponentsInChildren<Collider2D>(true);
+                foreach (var firstCollider in firstColliders)
+                foreach (var secondCollider in secondColliders)
+                {
+                    if (firstCollider == null || secondCollider == null) continue;
+                    Physics2D.IgnoreCollision(firstCollider, secondCollider, ignored);
+                }
+            }
+        }
+    }
+
     private void Start()
     {
         ResolveDeathUi();
@@ -192,19 +220,21 @@ public sealed class PlayerController : MonoBehaviour
 
         if (suppressAttackUntilRelease)
         {
-            desiredMovement = Vector2.zero;
-            if (!ActionReleased()) return;
-            suppressAttackUntilRelease = false;
-            return;
+            // Title/menu selection is performed with the same control as Attack. The
+            // Input System's one-frame release event can occur while the UI is being
+            // hidden. This guard suppresses only an accidental attack; it must never
+            // suppress movement. Poll the held state so a missed release event cannot
+            // leave Player 1 stuck after choosing two-player mode.
+            if (!ActionIsHeld()) suppressAttackUntilRelease = false;
         }
 
-        if (ActionPressed() && FishingSpot.TryHandleAction(this))
+        if (!suppressAttackUntilRelease && ActionPressed() && FishingSpot.TryHandleAction(this))
         {
             desiredMovement = Vector2.zero;
             return;
         }
 
-        if (ActionPressed() && Time.time >= nextAttackAt)
+        if (!suppressAttackUntilRelease && ActionPressed() && Time.time >= nextAttackAt)
         {
             actionHeld = true;
             actionHeldSince = Time.time;
@@ -267,8 +297,11 @@ public sealed class PlayerController : MonoBehaviour
     {
         playerSlot = Mathf.Max(1, slot);
         character = selectedCharacter;
-        gameObject.name = selectedCharacter == PlayerCharacter.Bronch ? "BRONCH" : "PIP";
         gameplayReady = true;
+        inputLocked = false;
+        desiredMovement = Vector2.zero;
+        actionHeld = false;
+        if (body != null) body.bodyType = RigidbodyType2D.Dynamic;
         var inventory = GetComponent<InventoryManager>();
         if (inventory != null) inventory.enabled = true;
         ResolveHud();
@@ -284,6 +317,7 @@ public sealed class PlayerController : MonoBehaviour
     public void PrepareForTitleScreen()
     {
         gameplayReady = false;
+        inputLocked = false;
         desiredMovement = Vector2.zero;
         actionHeld = false;
         ClearLocationBanner();
@@ -291,6 +325,22 @@ public sealed class PlayerController : MonoBehaviour
         if (body != null)
         {
             body.linearVelocity = Vector2.zero;
+            body.bodyType = RigidbodyType2D.Kinematic;
+        }
+        var inventory = GetComponent<InventoryManager>();
+        if (inventory != null) inventory.enabled = false;
+    }
+
+    public void ConfigureAsSinglePlayerNpc()
+    {
+        gameplayReady = false;
+        inputLocked = false;
+        desiredMovement = Vector2.zero;
+        actionHeld = false;
+        if (body != null)
+        {
+            body.linearVelocity = Vector2.zero;
+            body.bodyType = RigidbodyType2D.Kinematic;
         }
         var inventory = GetComponent<InventoryManager>();
         if (inventory != null) inventory.enabled = false;
@@ -455,7 +505,7 @@ public sealed class PlayerController : MonoBehaviour
 
     private void OnCollisionStay2D(Collision2D collision)
     {
-        if (collision.gameObject.CompareTag("Enemy")) TakeDamage(1);
+        TryReceiveEnemyContactDamage(collision.collider);
     }
 
     private void OnTriggerEnter2D(Collider2D other)
@@ -465,7 +515,18 @@ public sealed class PlayerController : MonoBehaviour
 
     private void OnTriggerStay2D(Collider2D other)
     {
-        if (other.gameObject.CompareTag("Enemy")) TakeDamage(1);
+        TryReceiveEnemyContactDamage(other);
+    }
+
+    private void TryReceiveEnemyContactDamage(Collider2D enemyCollider)
+    {
+        if (enemyCollider == null || !enemyCollider.CompareTag("Enemy")) return;
+        var enemy = enemyCollider.GetComponentInParent<EnemyBehaviour>();
+        if (enemy == null) return;
+        var maximumDistanceSquared = enemyContactDamageRange * enemyContactDamageRange;
+        if (((Vector2)enemy.transform.position - (Vector2)transform.position).sqrMagnitude > maximumDistanceSquared)
+            return;
+        TakeDamage(1);
     }
 
     private void ResolveDeathUi()
@@ -600,7 +661,7 @@ public sealed class PlayerController : MonoBehaviour
         var damaged = new HashSet<GameObject>();
         foreach (var hit in hits)
         {
-            if (!hit.CompareTag("Enemy")) continue;
+            if (!hit.CompareTag("Enemy") && !hit.CompareTag("Grass")) continue;
             var receiver = hit.attachedRigidbody != null ? hit.attachedRigidbody.gameObject : hit.gameObject;
             if (!damaged.Add(receiver)) continue;
             receiver.SendMessage("TakeDamage", 1, SendMessageOptions.DontRequireReceiver);

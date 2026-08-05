@@ -172,6 +172,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fb74fb54c6ee7ab4c8ade2948c0b7813, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerController
+  authoredCharacter: 0
   moveSpeed: 3.4
   minimumPosition: {x: -8.2, y: -4.15}
   maximumPosition: {x: 8.2, y: 4.15}
