@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
 public sealed class GameSessionManager : MonoBehaviour
 {
@@ -83,6 +84,12 @@ public sealed class GameSessionManager : MonoBehaviour
         UiButtonBeep.BindAll(uiAudioSource);
         if (firstButton != null && EventSystem.current != null)
             EventSystem.current.SetSelectedGameObject(firstButton.gameObject);
+    }
+
+    /// <summary>Starts a clean run by reloading the current episode scene at its title screen.</summary>
+    public void RestartToTitle()
+    {
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
     private Button BindButton(string objectName, UnityEngine.Events.UnityAction action)

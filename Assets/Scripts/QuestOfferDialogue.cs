@@ -26,6 +26,7 @@ public sealed class QuestOfferDialogue : MonoBehaviour
     private PlayerController player;
     private bool questAccepted;
     private bool questCompleted;
+    private bool completedDialogueShown;
     private bool choosing;
     private bool showingResult;
     private bool requiresSeparation;
@@ -62,6 +63,11 @@ public sealed class QuestOfferDialogue : MonoBehaviour
         if (!offersQuest || requiresSeparation || activeOffer != null || !collision.gameObject.CompareTag("Player")) return;
         player = collision.gameObject.GetComponent<PlayerController>();
         if (player == null || !player.IsPlaying) return;
+        if (questCompleted && completedDialogueShown)
+        {
+            player = null;
+            return;
+        }
         ResolveUi();
         if (dialoguePanel == null || primaryButton == null)
         {
@@ -73,8 +79,16 @@ public sealed class QuestOfferDialogue : MonoBehaviour
         player.SetInputLocked(true);
         dialoguePanel.SetActive(true);
 
-        if (questCompleted) ShowResult(completedDialogue);
-        else if (questAccepted && TryHandIn()) ShowResult(completedDialogue);
+        if (questCompleted)
+        {
+            completedDialogueShown = true;
+            ShowResult(completedDialogue);
+        }
+        else if (questAccepted && TryHandIn())
+        {
+            completedDialogueShown = true;
+            ShowResult(completedDialogue);
+        }
         else if (questAccepted) ShowResult(reminderDialogue);
         else ShowChoice();
     }

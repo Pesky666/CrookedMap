@@ -2,6 +2,7 @@
 
 This is the living implementation guide for the Unity 6 prototype. Update it whenever gameplay architecture, controls, scene requirements, or authoring workflows change.
 
+<a id="item-icon-assets"></a>
 ## Item icon assets
 
 Keep new inventory artwork in `Assets/Resources/Sprites/Items/`, with a stable PascalCase
@@ -11,6 +12,7 @@ imported textures if Unity does not expose their sprite-sheet sub-assets at runt
 
 ## Contents
 
+- [Item icon assets](#item-icon-assets)
 - [Version Status](#version-status)
 - [Design Direction](#design-direction)
 - [Controls](#controls)
@@ -33,8 +35,9 @@ imported textures if Unity does not expose their sprite-sheet sub-assets at runt
   - [GameSessionManager](#gamesessionmanager)
   - [PlayerLocationVolume and multiplayer cameras](#playerlocationvolume-and-multiplayer-cameras)
   - [LocationEntrance, LocationPortal, and LocationTransitionService](#locationentrance-locationportal-and-locationtransitionservice)
-  - [Location dialogue triggers](#location-dialogue-triggers)
-  - [Authoring one action with several NPC reactions](#authoring-one-action-with-several-npc-reactions)
+- [Location dialogue triggers](#location-dialogue-triggers)
+- [Episode ending iris](#episode-ending-iris)
+- [Authoring one action with several NPC reactions](#authoring-one-action-with-several-npc-reactions)
 - [UI Hierarchy](#ui-hierarchy)
 - [Creating the Rake Quest on NPC_1](#creating-the-rake-quest-on-npc_1)
 - [Example: Vetch, Rat King, and Crown](#example-vetch-rat-king-and-crown)
@@ -43,12 +46,14 @@ imported textures if Unity does not expose their sprite-sheet sub-assets at runt
 - [Asset organization](#asset-organization)
 - [Current Architectural Notes](#current-architectural-notes)
 
+<a id="version-status"></a>
 ## Version Status
 
 **MVP checkpoint — 31 July 2026**
 
 This checkpoint contains the playable movement/combat loop, health and death, enemies, bump dialogue, task tracking, data-driven episodes, and the first inventory/automatic quest-item handoff workflow.
 
+<a id="design-direction"></a>
 ## Design Direction
 
 - Minimal lo-fi 2D presentation inspired by *Minit*, without a time limit.
@@ -67,6 +72,7 @@ This checkpoint contains the playable movement/combat loop, health and death, en
   in a player build. `PlayerController.OnValidate` fills this authoring field whenever
   it is empty; save the scene after the script recompiles.
 
+<a id="controls"></a>
 ## Controls
 
 | Action | Player 1 keyboard | Player 2 keyboard | Each gamepad |
@@ -103,8 +109,10 @@ gamepad.
 Controls poll the Input System devices directly. The project does not use a generated
 Input Actions asset.
 
+<a id="runtime-components"></a>
 ## Runtime Components
 
+<a id="playercontroller"></a>
 ### PlayerController
 
 Owns player movement, facing, attack timing, health, contact damage, death, restarting, and heart presentation.
@@ -159,12 +167,15 @@ Owns player movement, facing, attack timing, health, contact damage, death, rest
   current walk-facing sprite while attacking; `Resources/SFX/SwordSwipe.wav` plays at
   swing start.
 - The normal sword sprite is followed briefly by `SwordGone.png`.
-- Enemy collision blocks movement and causes contact damage. Damage additionally uses
-  the Player's `Enemy Contact Damage Range` (1.1 world units by default), measured from
-  the actual `EnemyBehaviour` root, so a mistakenly oversized enemy collider cannot
-  hurt a Player from afar.
+- Enemy contact is an attack trigger, not a solid body, so enemies cannot push Players
+  while patrolling. On player contact, the enemy pauses patrol/attraction for its
+  **Contact Attack Pause Seconds**. Damage additionally uses the Player's `Enemy
+  Contact Damage Range` (1.1 world units by default), measured from the actual
+  `EnemyBehaviour` root, so a mistakenly oversized enemy collider cannot hurt a Player
+  from afar.
 - Death displays the Canvas child named `Death`.
 
+<a id="enemybehaviour"></a>
 ### EnemyBehaviour
 
 Owns enemy health and damage feedback.
@@ -173,10 +184,27 @@ Owns enemy health and damage feedback.
 - `TakeDamage(int)` reduces health.
 - Flashes when hit and disappears on death.
 - May progress a configured task on death.
+- Optional patrol uses two authored point references and a **Patrol Route** enum:
+  **A To B To A** walks back and forth; **A To B Loop** uses **Behaviour Phase Seconds**
+  as its cycle: each phase places the enemy at A and sends it to B. If it reaches B
+  early, it disappears (including its physical collider) until the next phase. For
+  example, a five-second phase restarts the visible A-to-B run exactly every five
+  seconds.
+- A higher-priority movement override, such as `ItemAttractionBehaviour`, suspends
+  either patrol route while it has an eligible target. Clearing the override resumes
+  the authored route from its current patrol state.
+- **Behaviour Phase Seconds** invokes the Inspector **On Behaviour Phase** event at a
+  fixed cadence (one second by default; set `0` to disable it). Use this for periodic
+  authored actions such as a sound, spawn, state switch, or another component's public
+  method. It does not interrupt A-to-B-to-A patrol or attraction movement; it is the
+  restart cadence for an A-to-B loop.
 - On startup, it normalises the required authored `BoxCollider2D` and `Rigidbody2D`
-  into a solid, simulated kinematic body (no trigger and no rounded edge radius), so
-  sprite-scale or visual prefab overrides cannot make an enemy pass-through.
+  into a simulated kinematic contact-attack body (trigger, no rounded edge radius), so
+  sprite-scale or visual prefab overrides cannot make an enemy shove a Player.
+- **Contact Attack Enabled** and **Contact Attack Pause Seconds** make a player contact
+  temporarily override patrol or attraction without physical pushing.
 
+<a id="pushableobject2d"></a>
 ### PushableObject2D
 
 Makes an authored dynamic `Rigidbody2D` behave like a heavy floor object that Players
@@ -194,6 +222,7 @@ push through ordinary collision contact. It requires no additional input action.
 - Add the component to any GameObject with a non-trigger `Collider2D` and
   `Rigidbody2D`. The `Crate` prefab is configured with it by default.
 
+<a id="inventorymanager"></a>
 ### InventoryManager
 
 Owns the player's collected quest items, current selection, and inventory overlay.
@@ -230,6 +259,7 @@ Owns the player's collected quest items, current selection, and inventory overla
 
 The Player prefab requires one `InventoryManager` component.
 
+<a id="itempurchaseredeemdialogue"></a>
 ### ItemPurchaseRedeemDialogue
 
 Reusable bump interaction for an NPC that sells an inventory item. It uses the normal
@@ -250,6 +280,7 @@ For Dave's lottery: attach it to `DAVE`, set Price `1`, Purchased Item ID
 sprites. Both Pip and Bramble can independently buy and use tickets, so each can hold
 a Rat Ring.
 
+<a id="itemattractionbehaviour"></a>
 ### ItemAttractionBehaviour
 
 Reusable enemy movement override driven by a Player-held inventory item. Add it beside
@@ -316,6 +347,7 @@ Both players can buy and use their own ticket in two-player mode. A rat chooses 
 nearest eligible ring-holder in its current location, so it can switch between Pip and
 Bramble as they move.
 
+<a id="questitempickup"></a>
 ### QuestItemPickup
 
 All `QuestItemPickup` objects play their authored **Pickup Clip** on successful
@@ -332,6 +364,7 @@ Represents an item placed manually in a scene.
 - Can complete a task when collected.
 - Disables its GameObject after successful collection.
 
+<a id="dropondeath"></a>
 ### DropOnDeath
 
 `DropOnDeath` reveals authored scene objects when its `EnemyBehaviour` dies. Add it to
@@ -340,6 +373,7 @@ or other scene objects, never children of the enemy that is destroyed. They acti
 the enemy position plus **Drop Offset**. This is generic: Crown, key, food, and other
 pickups all use the same component.
 
+<a id="questofferdialogue"></a>
 ### QuestOfferDialogue
 
 `QuestOfferDialogue` is the reusable normal-Dialogue-panel yes/no quest offer. Add it to
@@ -359,7 +393,9 @@ Quest offers retry while a Player remains in contact after title selection, then
 that Player to separate before the same offer can open again. The shared Dialogue panel
 may use either a child named `BUTTON` or any authored child `Button` (the current scene's
 `AdvanceButton`), so NPC quest offers do not need an `NPCDialogue` component as well.
+Its completed hand-in acknowledgement is one-shot; later bumps leave the NPC silent.
 
+<a id="fishingspot"></a>
 ### FishingSpot
 
 `FishingSpot` is a reusable, scene-authored timing interaction. It supports one active
@@ -412,6 +448,7 @@ Music defaults to 55% and SFX to 68%, matching RitualX; both persist through `Pl
 under Crooked Map-specific keys. Music updates the currently playing location theme
 immediately, while the SFX value applies to Player one-shots and UI button beeps.
 
+<a id="pausemenucontroller-and-audiovolumepanel"></a>
 ### PauseMenuController and AudioVolumePanel
 
 The Canvas-owned `PauseMenuController` toggles the authored inactive `PAUSE_SCREEN` root
@@ -450,6 +487,7 @@ plays `CoinPickup`, while a wrong choice plays `FishFail`. Set **Entry Cost** an
 Payout** only if a later episode needs different stakes. `NPCDialogue` defers to this
 component when both are on the same NPC.
 
+<a id="armwrestleopponent"></a>
 ### ArmWrestleOpponent
 
 Reusable NPC mini-game component for a one-coin arm-wrestle gamble.
@@ -477,6 +515,7 @@ Reusable NPC mini-game component for a one-coin arm-wrestle gamble.
   `Resources/SFX/Hit6.wav`; a win plays the existing `CoinPickup` sound. The existing
   death-ending music override remains higher priority than the temporary arm-wrestle theme.
 
+<a id="npcdialogue"></a>
 ### NPCDialogue
 
 Owns collision-based NPC interaction and dialogue presentation.
@@ -504,6 +543,7 @@ Owns collision-based NPC interaction and dialogue presentation.
 - An Inspector Quest can unlock a task, require an inventory item, consume it automatically, and switch to completed dialogue. Its completion acknowledgement is one-shot by default, so a finished quest NPC becomes silent after that line; enable `Repeat Completed Dialogue` when an NPC should keep repeating their post-quest response.
 - When `Unlocks Task` is enabled, the Inspector Quest takes priority over an Episode asset for that NPC.
 
+<a id="tasklistmanager"></a>
 ### TaskListManager
 
 Owns task state and the authored task-list UI.
@@ -519,6 +559,7 @@ KILL RATS
 2 / 10
 ```
 
+<a id="episodedefinition-and-episodemanager"></a>
 ### EpisodeDefinition and EpisodeManager
 
 Provide data-driven, multi-stage episode progression through ScriptableObject assets under `Assets/Resources/Episodes`.
@@ -528,6 +569,7 @@ and NPC sequences. The title screen reads this metadata rather than hard-coding 
 episode. A new episode should be a new scene plus Episode asset using the same generic
 runtime components.
 
+<a id="gamesessionmanager"></a>
 ### GameSessionManager
 
 Owns the generic title/session flow on the existing `TITLE_SCREEN` UI.
@@ -569,6 +611,7 @@ Owns the generic title/session flow on the existing `TITLE_SCREEN` UI.
 - Missing `TITLE_SCREEN` or required title Buttons also emit explicit setup errors with
   the current scene and discovered Button names. Options UI remains optional.
 
+<a id="playerlocationvolume-and-multiplayer-cameras"></a>
 ### PlayerLocationVolume and multiplayer cameras
 
 `PlayerLocationVolume` is the generic authoring marker for rooms/locations. It contains
@@ -586,6 +629,7 @@ the authored main camera and remains
 constant when selecting two-player mode, separating/reuniting Players, or opening an
 inventory. Multiplayer never zooms based on Player separation or location size.
 
+<a id="locationentrance-locationportal-and-locationtransitionservice"></a>
 ### LocationEntrance, LocationPortal, and LocationTransitionService
 
 These generic components connect authored locations without episode-specific code:
@@ -701,6 +745,7 @@ most recently entered location supplies the shared theme. If either Player dies,
 director immediately replaces the theme with looping `Resources/Music/Komiku - Ending`.
 The ending override remains active for the current scene session.
 
+<a id="location-dialogue-triggers"></a>
 ### Location dialogue triggers
 
 Add `LocationDialogueTrigger` to any child of a location and size its required
@@ -740,6 +785,7 @@ For example, a `KILL_RAT` task can advance the rat-catcher, innkeeper, and guard
 to three different reaction lines. Each NPC keeps its own stage index, so their
 sequences do not need to have the same number of stages.
 
+<a id="authoring-one-action-with-several-npc-reactions"></a>
 ### Authoring one action with several NPC reactions
 
 Use one task ID as the shared world event. For a rat quest:
@@ -758,6 +804,7 @@ dialogue reactions.
 
 Inspector Quests are intended for simple, self-contained NPC quests. Episode assets remain useful for longer or multi-NPC sequences.
 
+<a id="ui-hierarchy"></a>
 ## UI Hierarchy
 
 The scene Canvas is authored manually and currently expects:
@@ -776,6 +823,7 @@ Canvas
 advance prompt/control. `Death`, `Dialogue`, and `TaskList` should be hidden when
 not active. The scripts locate these objects by name, including inactive children.
 
+<a id="creating-the-rake-quest-on-npc_1"></a>
 ## Creating the Rake Quest on NPC_1
 
 ### 1. Configure NPC_1
@@ -822,6 +870,7 @@ Completes Task Id: FIND_RAKE
 
 The player does not need to open or select the Rake before handing it over.
 
+<a id="example-vetch-rat-king-and-crown"></a>
 ## Example: Vetch, Rat King, and Crown
 
 Episode 1 now preconfigures `VETCH` and the inactive `RAT_CROWN` for this flow. Vetch's
@@ -855,6 +904,7 @@ King. Killing him reveals the Crown, touching it adds it to the inventory, and r
 to Vetch consumes it and completes `RAT_KING`. The task completes on hand-in, not merely
 on killing the enemy, so the player must bring the Crown back.
 
+<a id="tags-and-physics"></a>
 ## Tags and Physics
 
 - Player GameObject: tag `Player`, dynamic `Rigidbody2D`, non-trigger `CircleCollider2D`.
@@ -862,6 +912,7 @@ on killing the enemy, so the player must bring the Crown back.
 - NPCs: non-trigger `BoxCollider2D`, kinematic `Rigidbody2D`.
 - Quest pickups: trigger Collider2D; the Player Rigidbody2D drives trigger callbacks.
 
+<a id="relevant-files"></a>
 ## Relevant Files
 
 - `Assets/Scripts/PlayerController.cs`
@@ -879,7 +930,53 @@ on killing the enemy, so the player must bring the Crown back.
 - `Assets/Scripts/TaskListManager.cs`
 - `Assets/Scripts/EpisodeDefinition.cs`
 - `Assets/Scripts/EpisodeManager.cs`
+- `Assets/Scripts/EpisodeEndSequence.cs`
 
+<a id="episode-ending-iris"></a>
+## Episode ending iris
+
+`EpisodeEndSequence` is the reusable, data-driven closing sequence. Add it to an
+episode's authored ending root (for Episode 1, `EP01_RAT_BRIDE_ENDING`) and assign the
+authored `LAST_RAT`, `LAST_RAT_START`, `LAST_RAT_END`, `Dialogue`, `IRIS`,
+`EPISODE_TITLE`, `CREDITS`, and `NEXT_EPISODE` objects. It also resolves those stable
+names automatically, including accidental whitespace at the end of a marker name.
+
+Set **Required Completed Task Id** to the task handed in at the finale (`RAT_KING` for
+Episode 1). The sequence waits until Vetch's normal completion line has been dismissed,
+locks the players, moves the rat from Start to End, and closes a black circular iris to
+the configured **Iris Hold Closed Percent** (90% by default), leaving only the rat in
+the aperture. It holds that shot for **Hold Iris On Rat Seconds** (3 by default), then
+closes the final 10% and plays `EPISODE_TITLE`'s existing legacy `Animation` (Episode 1
+uses `EndCredits`). `IrisClosureOverlay` is a Canvas-native graphic on the authored
+`IRIS` child (with its required `CanvasRenderer`), so it draws below `EPISODE_TITLE`
+rather than covering it as an `OnGUI` overlay would. The title root is never deactivated
+or repositioned by the sequence; its authored layout, Canvas ordering, and animation
+control the title, credits, and next-episode roll over the black iris. The rat remains
+at `LAST_RAT_END`. The iris mesh intentionally extends beyond the UI rectangle and is
+Canvas-clipped, ensuring no uncovered screen corners at any aperture size.
+
+An optional authored `RestartButton` beneath `EPISODE_TITLE` is resolved by name (or
+assigned in the Inspector). It calls `GameSessionManager.RestartToTitle`, which reloads
+the current scene and returns to its normal title selection with a clean run state.
+
+`LAST_RAT` may start with its SpriteRenderer disabled. The sequence explicitly enables
+that authored renderer for the run and keeps it visible while it is held at the end
+marker; it is not hidden before the iris closes.
+
+Use the component's **Hide During Sequence** list for any authored looping object that
+would undermine the final shot. For Episode 1, add `FakeRat` to that list. This is not
+a `FakeRat` special case: another episode can list a crowd, boss, ambient particle
+system, or its own background actor without any code change.
+
+`IRIS` remains an authored UI marker; it can stay empty. The inverse-circle overlay is
+drawn by the component so no generated sprite, prefab, or scene object is required.
+
+In Unity, run **Tools > Crooked Map > Configure Episode 1 Rat Bride Ending** after the
+objects exist. It attaches the component to `EP01_RAT_BRIDE_ENDING`, fills every
+reference from the authored names, and marks the current scene dirty; it deliberately
+does not save or replace the scene for you.
+
+<a id="asset-organization"></a>
 ## Asset organization
 
 - Runtime-loaded Player, sword, and heart artwork lives only under
@@ -892,6 +989,7 @@ on killing the enemy, so the player must bring the Crown back.
 - Prefabs and episode assets are now authored directly. The obsolete automatic editor
   bootstrap/configuration script is removed so opening Unity cannot mutate content.
 
+<a id="current-architectural-notes"></a>
 ## Current Architectural Notes
 
 ### Runtime authoring audit
