@@ -16,6 +16,8 @@ steps for every failure.
 ## Title and player setup
 
 - [ ] Title buttons remain legible and selectable.
+- [ ] Starting a run closes the iris from the title, hides the title UI, then opens the iris
+      onto the selected player at the Pub start position.
 - [ ] Select **Play Bramble**: Bramble is controllable; Pip remains in the scene but is not
       independently controllable.
 - [ ] Select **Play Pip**: Pip is controllable; Bramble remains in the scene but is not
@@ -80,7 +82,13 @@ steps for every failure.
 - [ ] Rat Ring and Lottery Ticket use their authored Inventory sprites.
 - [ ] Pip and Bramble hearts use the authored three-heart UI; each health loss swaps the appropriate
       heart to `HeartEmpty`.
-- [ ] Death occurs only at intended contact range, presents the death state, and plays `Komiku - Ending`.
+- [ ] Death occurs only at intended contact range and plays `Komiku - Ending`.
+- [ ] In single-player, death closes the iris to 90% around the player and shows the authored
+      `RestartButton` before accepting restart input.
+- [ ] In two-player, only the dead player’s viewport receives the 90% death iris and Restart button;
+      the surviving player remains controllable and visible.
+- [ ] Restart clears death/minigame music, returns to title/player selection, and does not respawn
+      the player in the Pub.
 
 ## Combat, rats, and enemy behaviour
 
