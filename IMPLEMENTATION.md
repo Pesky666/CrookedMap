@@ -45,6 +45,7 @@ imported textures if Unity does not expose their sprite-sheet sub-assets at runt
 - [Relevant Files](#relevant-files)
 - [Asset organization](#asset-organization)
 - [Current Architectural Notes](#current-architectural-notes)
+- [Playtest QA Checklist](QA_CHECKLIST.md)
 
 <a id="version-status"></a>
 ## Version Status
@@ -80,7 +81,7 @@ This checkpoint contains the playable movement/combat loop, health and death, en
 | Move | WASD | Arrow keys | Left stick or D-pad |
 | Prepare/attack/dialogue | E | 0 | South button |
 | Fish: cast / catch | E | 0 | South button |
-| Toggle shared tasks | Tab | `/` | D-pad up |
+| Toggle MIGHTY QUESTS | R (or Tab) | Right Shift (or `/`) | West button |
 | Toggle own inventory | I | O | North button |
 | Back / close own inventory | Q | Right Ctrl | East button |
 | Dialogue yes/no selection | `[` / `]` | `,` / `.` | D-pad left / right |
@@ -546,18 +547,50 @@ Owns collision-based NPC interaction and dialogue presentation.
 <a id="tasklistmanager"></a>
 ### TaskListManager
 
-Owns task state and the authored task-list UI.
+Owns shared quest state, the authored **MIGHTY QUESTS** screen, and completion popups.
 
-- Uses Canvas child `TaskList` and its TMP child also named `TaskList`.
-- Does not modify `TextHeader`.
-- Empty state is `NO TASKS`.
-- Tasks display without numbering.
-- Counted tasks show progress on the next line, for example:
+`TaskListManager` is a generic scene service composed onto the always-active Game Session
+root. It hides `QUESTS` and `QuestComplete Popup` before the title screen, while remaining
+active enough to receive the Player-owned quest input when those UI roots are inactive.
+Keep both authored roots (`QUESTS` and `QuestComplete Popup`) inactive in the saved scene.
+`TaskListManager` also hides both during boot as a safety net.
+`TaskListManager` lives on the authored active `Canvas` and has direct Inspector references to `QUESTS` and `QuestComplete Popup`. This is the primary route for UI intentionally inactive at startup—there is no runtime-created service or name-search dependency. Run **Tools > Crooked Map > Connect Authored Quest UI** once after creating or replacing either root, then save the scene. Both roots remain hidden until the player requests the log or a quest completes.
 
-```text
-KILL RATS
-2 / 10
-```
+If a retired component has been removed from the project, run **Tools > Crooked Map > Remove Missing Scripts From Open Scene**, then save. It removes only missing-script slots from the current scene.
+resolved and activated by input or quest completion.
+
+- Uses the Canvas child `QUESTS`, with three authored `QUEST_LOCKED_TEMPLATE` cards.
+  Their `QuestName` (TMP), `QuestIcon` (either `Image` or `RawImage`), and
+  `QuestDescription` (TMP) are filled from left to right only for unlocked quests.
+  Remaining cards are never changed, preserving authored copy such as `YET TO BE
+  DISCOVERED`. No quest UI GameObjects are created at runtime.
+- The obsolete `QUEST_TEMPLATE` single-card layout and its arrows are hidden; it is
+  retained only as an authored source until you remove it. `Tools > Crooked Map >
+  Remove Legacy TaskList UI` permanently removes the old `TaskList` roots and marks
+  the open scene dirty for you to save.
+- Completing a quest opens the authored scene root `QuestComplete Popup`, assigns its
+  child `QuestIcon`, and hides the popup after three real-time seconds.
+- Unlocking a quest automatically opens `QUESTS` after the current dialogue closes.
+  Either Player can then toggle the shared screen: P1 uses `R`, P2 uses Right Shift, and a
+  gamepad uses its West button. Hotkeys are polled through each Player's always-active
+  `InventoryManager` (not the hidden UI), matching the proven inventory input path, so
+  they remain available while `QUESTS` is inactive. These are separate from movement,
+  inventory, action, back, and pause controls.
+- Quest offer components expose **Quest Description** and **Quest Icon Key**. Leave the
+  key blank to derive it from the stable Task Id.
+
+Quest icon files live in `Assets/Resources/QuestIcons/`. Name each icon from its task
+ID by removing separators and using PascalCase: `RAT_KING` uses `RatKing.png`,
+`RAT_RING` uses `RatRing.png`, and `CATCH_FISH` uses `CatchFish.png`. The extension is
+not entered in **Quest Icon Key**. Import each as a Sprite; the system also supports a
+`RawImage` in the authored UI by using that sprite's texture.
+
+For input diagnosis, pressing a quest binding plays `SFX/ButtonBeep` and logs
+`QUEST INPUT` in the Console. The quest service then logs whether it opened the panel
+and how many quests are unlocked. `QUEST UNLOCKED` logs the title, description, and
+icon key supplied by the quest source. For the existing Vetch proof, run **Tools >
+Crooked Map > Configure Vetch Rat King Quest** in the open scene after adding
+`Resources/QuestIcons/RatKing.png`; it fills the title, description, and `RatKing` key.
 
 <a id="episodedefinition-and-episodemanager"></a>
 ### EpisodeDefinition and EpisodeManager
