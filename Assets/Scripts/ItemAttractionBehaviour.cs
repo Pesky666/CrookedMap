@@ -48,9 +48,12 @@ public sealed class ItemAttractionBehaviour : MonoBehaviour
 
     private string GetLocationId()
     {
-        foreach (var volume in FindObjectsByType<PlayerLocationVolume>(FindObjectsInactive.Exclude))
-            if (volume.TryGetComponent<Collider2D>(out var collider) && collider.OverlapPoint(transform.position))
-                return volume.LocationId;
+        // Use the location service's registered authored volumes rather than raw
+        // collider queries. This matches the IDs recorded on PlayerController.
+        if (PlayerLocationVolume.TryFindContaining(transform.position, out var containing))
+            return containing.LocationId;
+        if (PlayerLocationVolume.TryFindClosest(transform.position, out var closest))
+            return closest.LocationId;
         return string.Empty;
     }
 }

@@ -64,6 +64,7 @@ public sealed class ItemPurchaseRedeemDialogue : MonoBehaviour
         if (player == null) return;
         if (PlayerSlotInput.InventoryCancelPressed(player.PlayerSlot))
         {
+            UiButtonBeep.Play();
             Close();
             return;
         }
@@ -120,6 +121,7 @@ public sealed class ItemPurchaseRedeemDialogue : MonoBehaviour
     private void SelectChoice(bool selectBuy)
     {
         if (buySelected == selectBuy) return;
+        UiButtonBeep.Play();
         buySelected = selectBuy;
         RefreshChoiceLabels();
     }
@@ -133,9 +135,14 @@ public sealed class ItemPurchaseRedeemDialogue : MonoBehaviour
     private void Buy()
     {
         if (!choosing) return;
+        UiButtonBeep.Play();
         if (!player.SpendGold(price)) { ShowResult(insufficientGold); return; }
-        purchasedItemIcon ??= Resources.Load<Sprite>("Sprites/LotteryTicket");
-        rewardItemIcon ??= Resources.Load<Sprite>("Sprites/RatRing");
+        purchasedItemIcon ??= Resources.Load<Sprite>("InventoryIcons/LotteryTicket") ??
+                              Resources.Load<Sprite>("Inventory/LotteryTicket") ??
+                              Resources.Load<Sprite>("Sprites/LotteryTicket");
+        rewardItemIcon ??= Resources.Load<Sprite>("InventoryIcons/RatRing") ??
+                           Resources.Load<Sprite>("Inventory/RatRing") ??
+                           Resources.Load<Sprite>("Sprites/RatRing");
         player.Inventory.AddItem(purchasedItemId, purchasedItemName, "A CHANCE AT SOMETHING STRANGE.", purchasedItemIcon,
             useEffect: InventoryManager.UseEffect.GrantItem,
             rewardId: rewardItemId,
@@ -145,7 +152,11 @@ public sealed class ItemPurchaseRedeemDialogue : MonoBehaviour
         ShowResult(purchaseSuccess);
     }
 
-    private void Decline() => ShowResult("NOT A CHANGE.");
+    private void Decline()
+    {
+        UiButtonBeep.Play();
+        ShowResult("NOT A CHANGE.");
+    }
 
     private void ShowResult(string message)
     {

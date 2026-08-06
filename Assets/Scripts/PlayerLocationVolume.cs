@@ -250,6 +250,17 @@ public sealed class LocationMusicDirector : MonoBehaviour
         director.PlayLoop(ending);
     }
 
+    /// <summary>Clears temporary ending/minigame audio before a complete run restart.</summary>
+    public static void ResetForNewRun()
+    {
+        if (instance == null) return;
+        instance.endingPlaying = false;
+        instance.armWrestleOverride = false;
+        if (instance.source == null) return;
+        instance.source.Stop();
+        instance.source.clip = null;
+    }
+
     private static LocationMusicDirector GetOrCreate()
     {
         if (instance != null && instance.transform.parent == null) return instance;

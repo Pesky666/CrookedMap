@@ -1,16 +1,13 @@
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 public static class VetchRatKingQuestSetup
 {
-    private const string ScenePath = "Assets/Scenes/Episode 1.unity";
-
     [MenuItem("Tools/Crooked Map/Configure Vetch Rat King Quest")]
     public static void Configure()
     {
-        var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+        var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
         var vetch = FindSceneObject("VETCH");
         var crown = FindSceneObject("RAT_CROWN");
         if (vetch == null || crown == null)
@@ -30,6 +27,8 @@ public static class VetchRatKingQuestSetup
         Set(offer, "completedDialogue", "THE CROWN! DISGUSTING. PERFECT.");
         Set(offer, "taskId", "RAT_KING");
         Set(offer, "taskTitle", "KILL THE RAT KING");
+        Set(offer, "taskDescription", "BRING VETCH THE RAT KING'S CROWN.");
+        Set(offer, "taskIconKey", "RatKing");
         Set(offer, "taskTarget", 1);
         Set(offer, "requiredItemId", "RAT_KING_CROWN");
         Set(offer, "consumeRequiredItem", true);
@@ -46,8 +45,7 @@ public static class VetchRatKingQuestSetup
         crown.SetActive(false);
 
         EditorSceneManager.MarkSceneDirty(scene);
-        EditorSceneManager.SaveScene(scene);
-        Debug.Log("Configured Vetch's Rat King quest. Add DropOnDeath to the authored Rat King and assign RAT_CROWN.");
+        Debug.Log("Configured Vetch's Rat King quest in the open scene. Save when ready. Add DropOnDeath to the authored Rat King and assign RAT_CROWN.");
     }
 
     private static GameObject FindSceneObject(string objectName)

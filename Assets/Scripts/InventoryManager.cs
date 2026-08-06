@@ -39,6 +39,13 @@ public sealed class InventoryManager : MonoBehaviour
     private void Update()
     {
         var slot = owner != null ? owner.PlayerSlot : 1;
+        if (PlayerSlotInput.QuestTogglePressed(slot))
+        {
+            owner?.PlayOneShot(Resources.Load<AudioClip>("SFX/ButtonBeep"), 0.7f);
+            Debug.Log($"QUEST INPUT: P{slot} requested MIGHTY QUESTS.", owner);
+            TaskListManager.ToggleFromPlayerInput();
+            return;
+        }
         if (PlayerSlotInput.InventoryTogglePressed(slot))
         {
             if (inventoryOpen) CloseInventory();
@@ -289,11 +296,25 @@ public sealed class InventoryManager : MonoBehaviour
 
     private static Texture2D ResolveKnownItemTexture(string itemId)
     {
-        if (string.Equals(itemId, "LOTTERY_TICKET", System.StringComparison.OrdinalIgnoreCase))
-            return Resources.Load<Texture2D>("Sprites/LotteryTicket");
-        if (string.Equals(itemId, "RAT_RING", System.StringComparison.OrdinalIgnoreCase))
-            return Resources.Load<Texture2D>("Sprites/RatRing");
-        return null;
+        if (string.IsNullOrWhiteSpace(itemId)) return null;
+        var iconName = ToPascalCase(itemId);
+        // InventoryIcons is the current authored folder. Inventory is accepted as a
+        // clearer alias for future content; old Sprites paths remain a migration fallback.
+        return Resources.Load<Texture2D>($"InventoryIcons/{iconName}") ??
+               Resources.Load<Texture2D>($"Inventory/{iconName}") ??
+               Resources.Load<Texture2D>($"Sprites/{iconName}");
+    }
+
+    private static string ToPascalCase(string value)
+    {
+        var parts = value.Trim().Split('_');
+        var result = string.Empty;
+        foreach (var part in parts)
+        {
+            if (string.IsNullOrWhiteSpace(part)) continue;
+            result += char.ToUpperInvariant(part[0]) + part[1..].ToLowerInvariant();
+        }
+        return result;
     }
 
     private static void DrawOutline(Rect rect, int thickness)

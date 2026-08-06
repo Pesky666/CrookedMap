@@ -19,6 +19,9 @@ public sealed class QuestOfferDialogue : MonoBehaviour
     [SerializeField, TextArea] private string completedDialogue = "EXCELLENT.";
     [SerializeField] private string taskId = "QUEST";
     [SerializeField] private string taskTitle = "DO THE THING";
+    [SerializeField, TextArea(2, 3)] private string taskDescription = "";
+    [Tooltip("Filename in Resources/QuestIcons without extension. Blank derives it from Task Id.")]
+    [SerializeField] private string taskIconKey = "";
     [SerializeField, Min(1)] private int taskTarget = 1;
     [SerializeField] private string requiredItemId;
     [SerializeField] private bool consumeRequiredItem = true;
@@ -105,6 +108,7 @@ public sealed class QuestOfferDialogue : MonoBehaviour
         if (player == null) return;
         if (PlayerSlotInput.InventoryCancelPressed(player.PlayerSlot))
         {
+            UiButtonBeep.Play();
             Close();
             return;
         }
@@ -137,14 +141,16 @@ public sealed class QuestOfferDialogue : MonoBehaviour
     private void Accept()
     {
         if (!choosing) return;
+        UiButtonBeep.Play();
         questAccepted = true;
-        TaskListManager.Instance?.UnlockTask(taskId, taskTitle, taskTarget);
+        TaskListManager.Instance?.UnlockTask(taskId, taskTitle, taskTarget, taskDescription, taskIconKey);
         ShowResult(acceptedDialogue);
     }
 
     private void Decline()
     {
         if (!choosing) return;
+        UiButtonBeep.Play();
         ShowResult("NOT A CHANGE.");
     }
 

@@ -72,6 +72,20 @@ public static class PlayerSlotInput
 #endif
     }
 
+    public static bool QuestTogglePressed(int slot)
+    {
+#if ENABLE_INPUT_SYSTEM
+        var keyboard = Keyboard.current;
+        var key = keyboard != null && (slot == 1
+            ? (keyboard.rKey.wasPressedThisFrame || keyboard.tabKey.wasPressedThisFrame)
+            : (keyboard.rightShiftKey.wasPressedThisFrame || keyboard.slashKey.wasPressedThisFrame));
+        var gamepad = GetGamepad(slot);
+        return key || (gamepad != null && gamepad.buttonWest.wasPressedThisFrame);
+#else
+        return slot == 1 && Input.GetKeyDown(KeyCode.R);
+#endif
+    }
+
     public static bool PausePressed(int slot)
     {
 #if ENABLE_INPUT_SYSTEM

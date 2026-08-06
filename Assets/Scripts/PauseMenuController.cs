@@ -175,13 +175,13 @@ public sealed class PauseMenuController : MonoBehaviour
         grid.transform.SetParent(pauseScreen.transform, false);
         var gridRect = grid.GetComponent<RectTransform>();
         gridRect.anchorMin = gridRect.anchorMax = new Vector2(0.5f, 0.5f);
-        gridRect.anchoredPosition = new Vector2(0f, -62f);
-        gridRect.sizeDelta = new Vector2(590f, 165f);
+        gridRect.anchoredPosition = new Vector2(0f, -52f);
+        gridRect.sizeDelta = new Vector2(590f, 190f);
 
         CreateCharacterColumn(grid.transform, "PIP", PlayerCharacter.Pip, -145f,
-            new[] { "ARROWS", "0", "O", "RIGHT CTRL" }, textTemplate);
+            new[] { "ARROWS", "0", "O", "RIGHT CTRL", "RIGHT SHIFT /" }, textTemplate);
         CreateCharacterColumn(grid.transform, "BRAMBLE", PlayerCharacter.Bronch, 145f,
-            new[] { "W A S D", "E", "I", "Q" }, textTemplate);
+            new[] { "W A S D", "E", "I", "Q", "R / TAB" }, textTemplate);
     }
 
     private static void CreateCharacterColumn(
@@ -198,24 +198,23 @@ public sealed class PauseMenuController : MonoBehaviour
         var columnRect = column.GetComponent<RectTransform>();
         columnRect.anchorMin = columnRect.anchorMax = new Vector2(0.5f, 0.5f);
         columnRect.anchoredPosition = new Vector2(x, -8f);
-        columnRect.sizeDelta = new Vector2(260f, 132f);
+        columnRect.sizeDelta = new Vector2(260f, 158f);
 
-        CreatePortrait(column.transform, character, new Vector2(-88f, 83f));
+        CreatePortrait(column.transform, character, new Vector2(-88f, 96f));
         CreateText(column.transform, "Heading", characterName, template,
-            new Vector2(24f, 83f), new Vector2(200f, 34f), 25f, FontStyles.Bold,
+            new Vector2(24f, 96f), new Vector2(200f, 34f), 25f, FontStyles.Bold,
             TextAlignmentOptions.Center);
-        CreateBorder(column.transform, new Vector2(0f, 66f), new Vector2(260f, 3f));
-        CreateBorder(column.transform, new Vector2(0f, -66f), new Vector2(260f, 3f));
-        CreateBorder(column.transform, new Vector2(-130f, 0f), new Vector2(3f, 132f));
-        CreateBorder(column.transform, new Vector2(130f, 0f), new Vector2(3f, 132f));
-        CreateBorder(column.transform, new Vector2(0f, 26f), new Vector2(260f, 1.5f), 0.28f);
-        CreateBorder(column.transform, new Vector2(0f, 0f), new Vector2(260f, 1.5f), 0.28f);
-        CreateBorder(column.transform, new Vector2(0f, -26f), new Vector2(260f, 1.5f), 0.28f);
+        CreateBorder(column.transform, new Vector2(0f, 79f), new Vector2(260f, 3f));
+        CreateBorder(column.transform, new Vector2(0f, -79f), new Vector2(260f, 3f));
+        CreateBorder(column.transform, new Vector2(-130f, 0f), new Vector2(3f, 158f));
+        CreateBorder(column.transform, new Vector2(130f, 0f), new Vector2(3f, 158f));
+        for (var line = 1; line < 5; line++)
+            CreateBorder(column.transform, new Vector2(0f, 57f - line * 26f), new Vector2(260f, 1.5f), 0.28f);
 
-        var rowNames = new[] { "MOVE", "ACTION", "INVENTORY", "BACK" };
+        var rowNames = new[] { "MOVE", "ACTION", "INVENTORY", "BACK", "QUESTS" };
         for (var index = 0; index < rowNames.Length; index++)
         {
-            var y = 39f - index * 26f;
+            var y = 52f - index * 26f;
             CreateText(column.transform, rowNames[index], rowNames[index], template,
                 new Vector2(-70f, y), new Vector2(112f, 30f), 15f, FontStyles.Bold,
                 TextAlignmentOptions.MidlineLeft);

@@ -5,10 +5,11 @@ This is the living implementation guide for the Unity 6 prototype. Update it whe
 <a id="item-icon-assets"></a>
 ## Item icon assets
 
-Keep new inventory artwork in `Assets/Resources/Sprites/Items/`, with a stable PascalCase
-filename (for example `CheeseWheel.png`). The current `LotteryTicket.png` and
-`RatRing.png` remain in `Assets/Resources/Sprites/`; the inventory falls back to their
-imported textures if Unity does not expose their sprite-sheet sub-assets at runtime.
+Keep new inventory artwork in `Assets/Resources/InventoryIcons/`, with a stable PascalCase
+filename (for example `CheeseWheel.png`). `Assets/Resources/Inventory/` is also accepted
+as an alias for future content. Inventory resolves `InventoryIcons`, then `Inventory`, then
+the legacy `Sprites` location, and can render imported textures when no Sprite sub-asset is
+available at runtime.
 
 ## Contents
 
@@ -175,6 +176,25 @@ Owns player movement, facing, attack timing, health, contact damage, death, rest
   `EnemyBehaviour` root, so a mistakenly oversized enemy collider cannot hurt a Player
   from afar.
 - Death displays the Canvas child named `Death`.
+- Taking damage flashes the player red, plays `SFX/Hit6`, and pulses the authored heart
+  that was emptied before the normal contact-invulnerability window begins.
+- Enemy contact also applies a small authored **Enemy Contact Knockback Distance** away from
+  the enemy only when damage is actually accepted; invulnerable contact does not shove players.
+- Confirming a death ends the current run: music overrides are cleared, the scene reloads,
+  and the title/player-selection screen is shown rather than respawning in the Pub. The
+  authored Restart button has one shared session-restart route, avoiding duplicate reloads.
+  Restart waits until the input frame finishes, then explicitly enables the title root and
+  reselects the first player-choice button in the new scene.
+- Death uses the authored `IRIS`: it closes to 90% around the dead player, then exposes the
+  existing authored `RestartButton`. In two-player play the Screen Space - Camera Canvas is
+  temporarily assigned to the dead player's camera (whose viewport is already that half), so
+  both the iris and Restart button fill and centre within the correct player half.
+  The death presentation enlarges the authored Restart button to a 300x58 Canvas-unit target
+  with a 30-point opaque-black label; this is runtime-only and does not alter its compact
+  episode-ending layout in the scene.
+  The closure begins fully open and takes 1.2 seconds to reach its 90% hold.
+  Its outer iris edge is projected to the viewport boundary per ray, and explicit corner rays
+  close the rectangle without gaps.
 
 <a id="enemybehaviour"></a>
 ### EnemyBehaviour
@@ -192,8 +212,9 @@ Owns enemy health and damage feedback.
   example, a five-second phase restarts the visible A-to-B run exactly every five
   seconds.
 - A higher-priority movement override, such as `ItemAttractionBehaviour`, suspends
-  either patrol route while it has an eligible target. Clearing the override resumes
-  the authored route from its current patrol state.
+  either patrol route and its timed phase while it has an eligible target. A Rat Ring
+  attracted rat therefore cannot despawn/restart from its A-to-B loop. Clearing the
+  override resumes the authored route from its current patrol state.
 - **Behaviour Phase Seconds** invokes the Inspector **On Behaviour Phase** event at a
   fixed cadence (one second by default; set `0` to disable it). Use this for periodic
   authored actions such as a sound, spawn, state switch, or another component's public
@@ -283,6 +304,10 @@ a Rat Ring.
 
 <a id="itemattractionbehaviour"></a>
 ### ItemAttractionBehaviour
+
+Location matching uses `PlayerLocationVolume`'s registered containing volume (then its
+closest-volume fallback), rather than a raw collider query. This ensures a rat in the
+Pub recognises a ring holder whose `CurrentLocationId` is `EP01_PUB`.
 
 Reusable enemy movement override driven by a Player-held inventory item. Add it beside
 `EnemyBehaviour` on an authored enemy prefab or instance.
@@ -556,6 +581,29 @@ Keep both authored roots (`QUESTS` and `QuestComplete Popup`) inactive in the sa
 `TaskListManager` also hides both during boot as a safety net.
 `TaskListManager` lives on the authored active `Canvas` and has direct Inspector references to `QUESTS` and `QuestComplete Popup`. This is the primary route for UI intentionally inactive at startup—there is no runtime-created service or name-search dependency. Run **Tools > Crooked Map > Connect Authored Quest UI** once after creating or replacing either root, then save the scene. Both roots remain hidden until the player requests the log or a quest completes.
 
+Every title/restart setup explicitly addresses the authored Canvas `TaskListManager` and calls
+`PrepareForTitleScreen()`, which closes MIGHTY QUESTS and the completion popup regardless of
+execution order or a UI root accidentally saved active. The title flow also directly disables
+the two authored Canvas roots immediately before the title is removed by walking the Canvas
+hierarchy, which remains reliable for inactive nested UI.
+
+The Canvas manager is authoritative: if a stale runtime quest manager survives an older run,
+the Canvas instance replaces it because only the Canvas component owns serialized UI references.
+
+For diagnosing an unexpected quest panel at run start, temporary `QUEST TRACE` Console logs
+record title reset, direct Canvas hide state, title selection, and any open request.
+`RUN TRACE` logs similarly mark title-button entry, player configuration, iris transition start,
+and transition completion while diagnosing title/restart input.
+The Bramble title button additionally logs `PLAY BUTTON: PLAY AS BRAMBLE clicked.` before it
+enters the run flow.
+
+Opening MIGHTY QUESTS clears every active location-arrival banner and suppresses any banner
+while the log is open, so the quest screen is always the topmost presentation.
+
+`UiButtonBeep` provides input feedback for all dialogue actions, whether selected with a
+UI button or performed through a player keyboard/gamepad control. It debounces same-frame
+UI listener and dialogue-handler calls so one press produces one beep.
+
 If a retired component has been removed from the project, run **Tools > Crooked Map > Remove Missing Scripts From Open Scene**, then save. It removes only missing-script slots from the current scene.
 resolved and activated by input or quest completion.
 
@@ -606,6 +654,18 @@ runtime components.
 ### GameSessionManager
 
 Owns the generic title/session flow on the existing `TITLE_SCREEN` UI.
+
+On restart, a legacy session found in Unity's `DontDestroyOnLoad` scene is moved back into
+the active episode scene before reload. It is then destroyed with the old run, ensuring the
+new session resolves only the newly loaded authored players.
+
+Bootstrap requires a `GameSessionManager` in the active scene (not merely anywhere in memory)
+and is invoked for every `SceneManager.sceneLoaded` event. The active-scene manager replaces a
+stale persistent session so every newly loaded title screen binds its own Play buttons.
+
+After a valid player choice, `TITLE_SCREEN` is disabled immediately, then the authored iris
+closes/opens over the Pub run.
+
 
 - Leaves every authored title label, font, size, and layout unchanged.
 - Binds the authored Unity UI Buttons named `1 player Bronch`, `1 player Pip`, and
@@ -981,12 +1041,17 @@ the configured **Iris Hold Closed Percent** (90% by default), leaving only the r
 the aperture. It holds that shot for **Hold Iris On Rat Seconds** (3 by default), then
 closes the final 10% and plays `EPISODE_TITLE`'s existing legacy `Animation` (Episode 1
 uses `EndCredits`). `IrisClosureOverlay` is a Canvas-native graphic on the authored
-`IRIS` child (with its required `CanvasRenderer`), so it draws below `EPISODE_TITLE`
-rather than covering it as an `OnGUI` overlay would. The title root is never deactivated
-or repositioned by the sequence; its authored layout, Canvas ordering, and animation
+`IRIS` UI object. Its editor `Reset` message intentionally hides the non-virtual UI
+base method to set black/non-blocking defaults. The overlay is an `IRIS` child (with
+its required `CanvasRenderer`), so it draws below `EPISODE_TITLE`
+rather than covering it as an `OnGUI` overlay would. The title root remains in its authored
+layout and is enabled only at the start of its animation; its Canvas ordering and animation
 control the title, credits, and next-episode roll over the black iris. The rat remains
 at `LAST_RAT_END`. The iris mesh intentionally extends beyond the UI rectangle and is
-Canvas-clipped, ensuring no uncovered screen corners at any aperture size.
+bounded to its own rectangle, ensuring no uncovered screen corners at any aperture size.
+`EPISODE_TITLE`
+is hidden during ordinary play (including death/restart) and is only enabled immediately
+before its ending animation plays, so its `RATS` artwork cannot leak into the game UI.
 
 An optional authored `RestartButton` beneath `EPISODE_TITLE` is resolved by name (or
 assigned in the Inspector). It calls `GameSessionManager.RestartToTitle`, which reloads

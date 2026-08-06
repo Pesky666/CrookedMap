@@ -54,8 +54,7 @@ public sealed class EpisodeEndSequence : MonoBehaviour
         ResolveAuthoredReferences();
         if (lastRat != null) lastRat.SetActive(false);
         irisOverlay?.Hide();
-        // Keep the authored title root active. Its own layout/Canvas ordering remains
-        // untouched so it can render over the iris; only its roll waits for the finale.
+        if (episodeTitle != null) episodeTitle.SetActive(false);
         var titleAnimation = episodeTitle != null ? episodeTitle.GetComponent<Animation>() : null;
         if (titleAnimation != null) titleAnimation.Stop();
         if (restartButton != null) restartButton.onClick.AddListener(RestartToTitle);
@@ -162,6 +161,7 @@ public sealed class EpisodeEndSequence : MonoBehaviour
     private void PlayEpisodeTitle()
     {
         if (episodeTitle == null) return;
+        episodeTitle.SetActive(true);
         var titleAnimation = episodeTitle.GetComponent<Animation>();
         if (titleAnimation == null) return;
         titleAnimation.Stop();

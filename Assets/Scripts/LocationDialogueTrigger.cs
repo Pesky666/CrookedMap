@@ -59,6 +59,7 @@ public sealed class LocationDialogueTrigger : MonoBehaviour
             if (player != null && player.IsPlaying &&
                 (PlayerSlotInput.AttackPressed(player.PlayerSlot) || PlayerSlotInput.InventoryCancelPressed(player.PlayerSlot)))
             {
+                UiButtonBeep.Play();
                 Close();
                 return;
             }

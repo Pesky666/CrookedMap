@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -31,6 +32,7 @@ public sealed class PlayerController : MonoBehaviour
     [SerializeField] private float contactInvulnerability = 0.8f;
     [Tooltip("Maximum centre-to-centre distance at which an Enemy collision can cause contact damage.")]
     [SerializeField, Min(0.01f)] private float enemyContactDamageRange = 1.1f;
+    [SerializeField, Min(0f)] private float enemyContactKnockbackDistance = 0.18f;
     [SerializeField] private float restartDelay = 1f;
     [Header("Scene UI")]
     [SerializeField] private GameObject deathPanel;
@@ -59,6 +61,7 @@ public sealed class PlayerController : MonoBehaviour
     private Sprite heartEmptySprite;
     private TMP_Text goldText;
     private AudioClip coinPickupClip;
+    private AudioClip damageClip;
     private AudioSource pickupAudioSource;
     private PlayerCharacter? hudCharacter;
     private Vector2 facing = Vector2.down;
@@ -72,6 +75,8 @@ public sealed class PlayerController : MonoBehaviour
     private bool inputLocked;
     private bool suppressAttackUntilRelease;
     private bool dead;
+    private bool deathRestartReady;
+    private Button deathRestartButton;
     private bool fishingPresentationActive;
     private bool fishingPresentationFlipX;
     private bool fishingPromptVisible;
@@ -105,7 +110,8 @@ public sealed class PlayerController : MonoBehaviour
     public string LocationBannerText => locationBannerText;
     public float LocationBannerDuration => LocationBannerDurationSeconds;
     public bool IsLocationBannerVisible =>
-        gameplayReady && !PauseMenuController.IsPaused && !string.IsNullOrWhiteSpace(locationBannerText) && Time.unscaledTime < locationBannerUntil;
+        gameplayReady && !PauseMenuController.IsPaused && !(TaskListManager.Instance?.IsOpen ?? false) &&
+        !string.IsNullOrWhiteSpace(locationBannerText) && Time.unscaledTime < locationBannerUntil;
 
     private void Awake()
     {
@@ -204,7 +210,7 @@ public sealed class PlayerController : MonoBehaviour
         {
             desiredMovement = Vector2.zero;
             bodyRenderer.sprite = idleSprite;
-            if (Time.time >= restartAllowedAt && ActionPressed()) RestartAfterDeath();
+            if (deathRestartReady && Time.time >= restartAllowedAt && ActionPressed()) RestartAfterDeath();
             return;
         }
 
@@ -387,6 +393,12 @@ public sealed class PlayerController : MonoBehaviour
         locationBannerUntil = 0f;
     }
 
+    public static void ClearAllLocationBanners()
+    {
+        foreach (var player in instances)
+            if (player != null) player.ClearLocationBanner();
+    }
+
     private void UpdateLocationBannerExpiry(float unscaledNow)
     {
         if (locationBannerUntil > 0f && unscaledNow >= locationBannerUntil)
@@ -432,11 +444,39 @@ public sealed class PlayerController : MonoBehaviour
     public void TakeDamage(int amount)
     {
         if (dead || amount <= 0 || Time.time < invulnerableUntil) return;
+        var previousHealth = currentHealth;
         currentHealth = Mathf.Max(0, currentHealth - amount);
         RefreshHearts();
+        damageClip ??= Resources.Load<AudioClip>("SFX/Hit6");
+        PlayOneShot(damageClip, .7f);
+        StartCoroutine(FlashDamage());
+        for (var heartIndex = currentHealth; heartIndex < previousHealth && heartIndex < heartImages.Length; heartIndex++)
+            if (heartImages[heartIndex] != null) StartCoroutine(PulseHeart(heartImages[heartIndex].rectTransform));
         invulnerableUntil = Time.time + contactInvulnerability;
         if (currentHealth > 0) return;
         Die();
+    }
+
+    private IEnumerator FlashDamage()
+    {
+        if (bodyRenderer == null) yield break;
+        var normal = Paper;
+        for (var flash = 0; flash < 3; flash++)
+        {
+            bodyRenderer.color = new Color(1f, .25f, .25f, 1f);
+            yield return new WaitForSecondsRealtime(.055f);
+            bodyRenderer.color = normal;
+            yield return new WaitForSecondsRealtime(.055f);
+        }
+    }
+
+    private static IEnumerator PulseHeart(RectTransform heart)
+    {
+        if (heart == null) yield break;
+        var originalScale = heart.localScale;
+        heart.localScale = originalScale * 1.35f;
+        yield return new WaitForSecondsRealtime(.12f);
+        heart.localScale = originalScale;
     }
 
     private void Die()
@@ -446,6 +486,7 @@ public sealed class PlayerController : MonoBehaviour
         desiredMovement = Vector2.zero;
         actionHeld = false;
         restartAllowedAt = Time.time + restartDelay;
+        deathRestartReady = false;
         swordRenderer.enabled = false;
         if (body != null)
         {
@@ -453,23 +494,77 @@ public sealed class PlayerController : MonoBehaviour
             body.simulated = false;
         }
         ResolveDeathUi();
-        if (deathPanel != null) deathPanel.SetActive(true);
+        if (deathPanel != null) deathPanel.SetActive(false);
+        StartCoroutine(ShowDeathIris());
+    }
+
+    private IEnumerator ShowDeathIris()
+    {
+        var iris = IrisClosureOverlay.Instance;
+        if (iris == null)
+        {
+            deathRestartReady = true;
+            yield break;
+        }
+
+        var camera = MultiplayerCameraController.GetCameraForPlayer(playerSlot);
+        const float closeSeconds = 1.2f;
+        iris.SetClosure(0f, transform, camera);
+        yield return null;
+        for (var elapsed = 0f; elapsed < closeSeconds; elapsed += Time.unscaledDeltaTime)
+        {
+            iris.SetClosure(Mathf.Lerp(0f, .9f, elapsed / closeSeconds), transform, camera);
+            yield return null;
+        }
+        iris.SetClosure(.9f, transform, camera);
+        ShowDeathRestartButton();
+        deathRestartReady = true;
+    }
+
+    private void ShowDeathRestartButton()
+    {
+        if (deathRestartButton == null)
+        {
+            foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsInactive.Include))
+            {
+                var candidate = FindChildRecursive(canvas.transform, "RestartButton");
+                if (candidate == null) continue;
+                deathRestartButton = candidate.GetComponent<Button>();
+                if (deathRestartButton == null) continue;
+                // RestartButton is authored and already routed to the single shared
+                // GameSession restart action by EpisodeEndSequence. Do not add a
+                // second death listener: two scene reloads in one click break menu setup.
+                candidate.SetParent(canvas.transform, false);
+                break;
+            }
+        }
+        if (deathRestartButton == null) return;
+        var rect = deathRestartButton.transform as RectTransform;
+        if (rect != null)
+        {
+            rect.anchorMin = new Vector2(.5f, .5f);
+            rect.anchorMax = new Vector2(.5f, .5f);
+            rect.anchoredPosition = new Vector2(0f, -70f);
+            // The authored end-card button is deliberately compact. Death restart is
+            // the only actionable UI on this viewport, so present a comfortably sized
+            // target without changing that authored end-card layout in the scene.
+            rect.sizeDelta = new Vector2(300f, 58f);
+        }
+        var restartLabel = deathRestartButton.GetComponentInChildren<TMP_Text>(true);
+        if (restartLabel != null)
+        {
+            restartLabel.color = Color.black;
+            restartLabel.fontSize = 30f;
+            restartLabel.enableAutoSizing = false;
+        }
+        deathRestartButton.gameObject.SetActive(true);
     }
 
     private void RestartAfterDeath()
     {
-        currentHealth = maximumHealth;
-        RefreshHearts();
-        dead = false;
-        suppressAttackUntilRelease = true;
-        invulnerableUntil = Time.time + contactInvulnerability;
-        if (body != null)
-        {
-            body.simulated = true;
-            body.position = spawnPosition;
-        }
-        else transform.position = spawnPosition;
-        if (deathPanel != null) deathPanel.SetActive(false);
+        // Death ends the whole run. Do not respawn at this scene's gameplay spawn;
+        // reload through the title flow so player selection and music begin cleanly.
+        GameSessionManager.Instance?.RestartToTitle();
     }
 
     public void AddGold(int amount)
@@ -526,7 +621,13 @@ public sealed class PlayerController : MonoBehaviour
         var maximumDistanceSquared = enemyContactDamageRange * enemyContactDamageRange;
         if (((Vector2)enemy.transform.position - (Vector2)transform.position).sqrMagnitude > maximumDistanceSquared)
             return;
+        var healthBeforeHit = currentHealth;
         TakeDamage(1);
+        if (dead || currentHealth >= healthBeforeHit || body == null || enemyContactKnockbackDistance <= 0f) return;
+        var away = (Vector2)transform.position - (Vector2)enemy.transform.position;
+        if (away.sqrMagnitude < .0001f) away = -facing;
+        body.position += away.normalized * enemyContactKnockbackDistance;
+        Physics2D.SyncTransforms();
     }
 
     private void ResolveDeathUi()

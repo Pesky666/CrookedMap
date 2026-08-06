@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -13,11 +14,31 @@ public sealed class GameSessionManager : MonoBehaviour
     private readonly List<PlayerController> players = new();
     private GameObject titleScreen;
     private AudioSource uiAudioSource;
+    private bool restartQueued;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void InstallSceneBootstrap()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        BootstrapForActiveScene();
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    private static void Bootstrap()
+    private static void BootstrapForInitialScene()
     {
-        if (FindAnyObjectByType<GameSessionManager>() != null) return;
+        BootstrapForActiveScene();
+    }
+
+    private static void BootstrapForActiveScene()
+    {
+        var activeScene = SceneManager.GetActiveScene();
+        foreach (var manager in Resources.FindObjectsOfTypeAll<GameSessionManager>())
+            if (manager != null && manager.gameObject.scene == activeScene) return;
         new GameObject("Game Session").AddComponent<GameSessionManager>();
     }
 
@@ -25,10 +46,22 @@ public sealed class GameSessionManager : MonoBehaviour
     {
         if (Instance != null && Instance != this)
         {
-            Destroy(gameObject);
-            return;
+            // A session belonging to the newly loaded episode must take ownership
+            // from any stale DontDestroyOnLoad manager, otherwise the new title
+            // buttons never receive their OnClick bindings.
+            if (gameObject.scene == SceneManager.GetActiveScene())
+            {
+                Debug.Log("RUN TRACE: active-scene session replaced stale persistent session.", this);
+                Destroy(Instance.gameObject);
+                Instance = this;
+            }
+            else
+            {
+                Destroy(gameObject);
+                return;
+            }
         }
-        Instance = this;
+        else Instance = this;
         uiAudioSource = GetComponent<AudioSource>();
         if (uiAudioSource == null) uiAudioSource = gameObject.AddComponent<AudioSource>();
         uiAudioSource.playOnAwake = false;
@@ -42,6 +75,7 @@ public sealed class GameSessionManager : MonoBehaviour
 
     private void Start()
     {
+        players.Clear();
         titleScreen = FindSceneObject("TITLE_SCREEN");
         if (titleScreen == null)
         {
@@ -53,6 +87,9 @@ public sealed class GameSessionManager : MonoBehaviour
             enabled = false;
             return;
         }
+        // Scene reloads restore serialized state, but title is also explicitly
+        // enabled here so no prior run can leave the selection UI unavailable.
+        titleScreen.SetActive(true);
         var found = FindObjectsByType<PlayerController>(FindObjectsInactive.Include);
         Array.Sort(found, (left, right) =>
             string.Compare(left.name, right.name, StringComparison.OrdinalIgnoreCase));
@@ -67,6 +104,9 @@ public sealed class GameSessionManager : MonoBehaviour
             return;
         }
         foreach (var player in players) player.PrepareForTitleScreen();
+        GetCanvasQuestManager()?.PrepareForTitleScreen();
+        HideQuestUiRoots();
+        IrisClosureOverlay.Instance?.Hide();
 
         ValidatePlayerIdentities();
 
@@ -76,19 +116,43 @@ public sealed class GameSessionManager : MonoBehaviour
                 "was found. Menu buttons cannot receive keyboard/controller selection until one is added.",
                 this);
 
-        var firstButton = BindButton("1 player Bronch", () => StartGame(1, PlayerCharacter.Bronch));
+        var firstButton = BindButton("1 player Bronch", () =>
+        {
+            Debug.Log("PLAY BUTTON: PLAY AS BRAMBLE clicked.", this);
+            StartGame(1, PlayerCharacter.Bronch);
+        });
         BindButton("1 player Pip", () => StartGame(1, PlayerCharacter.Pip));
         BindButton("2 player", () => StartGame(2, PlayerCharacter.Bronch));
 
         BindOptionalOptionsButtons();
         UiButtonBeep.BindAll(uiAudioSource);
         if (firstButton != null && EventSystem.current != null)
+        {
+            EventSystem.current.SetSelectedGameObject(null);
             EventSystem.current.SetSelectedGameObject(firstButton.gameObject);
+        }
+
     }
 
     /// <summary>Starts a clean run by reloading the current episode scene at its title screen.</summary>
     public void RestartToTitle()
     {
+        if (restartQueued) return;
+        restartQueued = true;
+        // A legacy runtime session can survive in DontDestroyOnLoad and retain old
+        // PlayerController references. Bind it to this scene so reload destroys it.
+        if (gameObject.scene.name == "DontDestroyOnLoad")
+            SceneManager.MoveGameObjectToScene(gameObject, SceneManager.GetActiveScene());
+        PlayerCount = 0;
+        Time.timeScale = 1f;
+        LocationMusicDirector.ResetForNewRun();
+        StartCoroutine(ReloadTitleNextFrame());
+    }
+
+    private IEnumerator ReloadTitleNextFrame()
+    {
+        // Let the button/input frame finish before destroying its EventSystem.
+        yield return null;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
@@ -137,6 +201,12 @@ public sealed class GameSessionManager : MonoBehaviour
 
     private void StartGame(int count, PlayerCharacter onePlayerCharacter)
     {
+        Debug.Log($"RUN TRACE: StartGame entered for {onePlayerCharacter}, count={count}.", this);
+        Debug.Log($"QUEST TRACE: title selected {onePlayerCharacter}, player count {count}.", this);
+        // QUESTS is authored active in some working scenes. Explicitly reset the
+        // Canvas-owned manager before any player can trigger gameplay UI.
+        GetCanvasQuestManager()?.PrepareForTitleScreen();
+        HideQuestUiRoots();
         if (!TryResolvePlayer(PlayerCharacter.Bronch, out var bronch) ||
             !TryResolvePlayer(PlayerCharacter.Pip, out var pip))
         {
@@ -165,8 +235,51 @@ public sealed class GameSessionManager : MonoBehaviour
             PlayerController.SetPlayerPairCollisionIgnored(true);
         }
 
-        if (titleScreen != null) titleScreen.SetActive(false);
         MultiplayerCameraController.ConfigureActivePlayers();
+        // Selection has succeeded at this point. Remove the title immediately so
+        // it cannot remain above the transition and make the run appear unstarted.
+        if (titleScreen != null) titleScreen.SetActive(false);
+        Debug.Log($"RUN TRACE: players configured; title active={titleScreen != null && titleScreen.activeSelf}; iris={(IrisClosureOverlay.Instance != null ? "FOUND" : "NULL")}.", this);
+        StartCoroutine(OpenRunThroughIris(count == 1
+            ? (onePlayerCharacter == PlayerCharacter.Bronch ? bronch : pip)
+            : bronch));
+    }
+
+    private IEnumerator OpenRunThroughIris(PlayerController focusPlayer)
+    {
+        Debug.Log($"RUN TRACE: iris transition started for {focusPlayer.name}, slot={focusPlayer.PlayerSlot}.", this);
+        var iris = IrisClosureOverlay.Instance;
+        if (iris == null)
+        {
+            if (titleScreen != null) titleScreen.SetActive(false);
+            yield break;
+        }
+
+        foreach (var player in players)
+            if (player != null && player.IsPlaying) player.SetInputLocked(true);
+
+        var camera = MultiplayerCameraController.GetCameraForPlayer(focusPlayer.PlayerSlot);
+        var viewport = MultiplayerCameraController.GetPlayerViewport(focusPlayer.PlayerSlot);
+        const float closeSeconds = .28f;
+        for (var elapsed = 0f; elapsed < closeSeconds; elapsed += Time.unscaledDeltaTime)
+        {
+            iris.SetClosure(elapsed / closeSeconds, focusPlayer.transform, camera, viewport);
+            yield return null;
+        }
+        iris.SetClosure(1f, focusPlayer.transform, camera, viewport);
+        // Direct authored-root reset is deliberately repeated at the moment the
+        // title disappears. It protects the first gameplay frame from UI saved active.
+        HideQuestUiRoots();
+        const float openSeconds = .55f;
+        for (var elapsed = 0f; elapsed < openSeconds; elapsed += Time.unscaledDeltaTime)
+        {
+            iris.SetClosure(1f - elapsed / openSeconds, focusPlayer.transform, camera, viewport);
+            yield return null;
+        }
+        iris.Hide();
+        foreach (var player in players)
+            if (player != null && player.IsPlaying) player.SetInputLocked(false);
+        Debug.Log("RUN TRACE: iris transition complete; active players unlocked.", this);
     }
 
     private bool TryResolvePlayer(PlayerCharacter identity, out PlayerController result)
@@ -244,4 +357,35 @@ public sealed class GameSessionManager : MonoBehaviour
                 return candidate.gameObject;
         return null;
     }
+
+    private static void HideQuestUiRoots()
+    {
+        // QUESTS is an inactive-capable child of the authored Canvas. Walking that
+        // hierarchy is reliable where global Unity object searches are not.
+        foreach (var canvas in Resources.FindObjectsOfTypeAll<Canvas>())
+        {
+            if (!canvas.gameObject.scene.IsValid()) continue;
+            var quests = FindChildRecursive(canvas.transform, "QUESTS");
+            if (quests != null)
+            {
+                Debug.Log($"QUEST TRACE: Canvas '{canvas.name}' QUESTS active before hide={quests.gameObject.activeSelf}.", canvas);
+                quests.gameObject.SetActive(false);
+                Debug.Log($"QUEST TRACE: Canvas '{canvas.name}' QUESTS active after hide={quests.gameObject.activeSelf}.", canvas);
+            }
+            var popup = FindChildRecursive(canvas.transform, "QuestComplete Popup");
+            if (popup != null) popup.gameObject.SetActive(false);
+        }
+    }
+
+    private static TaskListManager GetCanvasQuestManager()
+    {
+        foreach (var canvas in Resources.FindObjectsOfTypeAll<Canvas>())
+        {
+            if (!canvas.gameObject.scene.IsValid()) continue;
+            var manager = canvas.GetComponent<TaskListManager>();
+            if (manager != null) return manager;
+        }
+        return null;
+    }
+
 }

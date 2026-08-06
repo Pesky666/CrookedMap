@@ -73,10 +73,11 @@ public sealed class EnemyBehaviour : MonoBehaviour
 
     private void FixedUpdate()
     {
-        RunBehaviourPhaseIfDue();
         if (Time.time < attackingUntil) return;
         if (hasMovementOverride)
         {
+            // Attraction and other overrides suspend the complete patrol phase,
+            // including A-to-B loop respawn/despawn, for their whole duration.
             var overrideNextPosition = Vector2.MoveTowards(
                 body.position,
                 movementOverrideTarget,
@@ -85,6 +86,7 @@ public sealed class EnemyBehaviour : MonoBehaviour
                 body.MovePosition(overrideNextPosition);
             return;
         }
+        RunBehaviourPhaseIfDue();
         if (!patrolEnabled || patrolSpeed <= 0f || patrolPointA == null || patrolPointB == null)
             return;
 

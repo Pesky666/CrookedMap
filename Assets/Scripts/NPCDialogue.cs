@@ -25,6 +25,10 @@ public sealed class NPCDialogue : MonoBehaviour
     [SerializeField] private string taskId = "npc-task";
     [InspectorName("Unlock Task Title")]
     [SerializeField] private string taskTitle = "DO THE THING";
+    [InspectorName("Quest Description"), TextArea(2, 3)]
+    [SerializeField] private string taskDescription = "";
+    [InspectorName("Quest Icon Key")]
+    [SerializeField] private string taskIconKey = "";
     [InspectorName("Unlock Task Target"), Min(1)]
     [SerializeField] private int taskTarget = 1;
     [Tooltip("Task completed before showing Completed Dialogue. Usually the same as Unlock Task Id.")]
@@ -79,6 +83,7 @@ public sealed class NPCDialogue : MonoBehaviour
         if (!conversationOpen || currentPlayerController == null) return;
         if (PlayerSlotInput.InventoryCancelPressed(currentPlayerController.PlayerSlot))
         {
+            UiButtonBeep.Play();
             CloseConversation();
             return;
         }
@@ -89,6 +94,7 @@ public sealed class NPCDialogue : MonoBehaviour
     private void AdvanceConversation()
     {
         if (!conversationOpen || lastAdvanceFrame == Time.frameCount) return;
+        UiButtonBeep.Play();
         lastAdvanceFrame = Time.frameCount;
         activeLineIndex++;
         if (activeConversation != null && activeLineIndex < activeConversation.Count)
@@ -118,7 +124,7 @@ public sealed class NPCDialogue : MonoBehaviour
 
         if (usesInspectorQuest)
         {
-            TaskListManager.Instance?.UnlockTask(taskId, taskTitle, taskTarget);
+            TaskListManager.Instance?.UnlockTask(taskId, taskTitle, taskTarget, taskDescription, taskIconKey);
             var taskToComplete = string.IsNullOrWhiteSpace(advanceAfterTaskId) ? taskId : advanceAfterTaskId;
             var hasRequiredItem = !string.IsNullOrWhiteSpace(requiredItemId) &&
                 playerInventory != null && playerInventory.HasItem(requiredItemId);

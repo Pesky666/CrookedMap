@@ -1,0 +1,1261 @@
+fileFormatVersion: 2
+guid: 98b89e0f87695694d9f1632e12ec6c2d
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 4884140924676838949
+    second: Cast_1Bit_Transparent_HiRes_0
+  - first:
+      213: 6398119863931753106
+    second: Cast_1Bit_Transparent_HiRes_1
+  - first:
+      213: -6338794943272140900
+    second: Cast_1Bit_Transparent_HiRes_2
+  - first:
+      213: 1012788813064222124
+    second: Cast_1Bit_Transparent_HiRes_3
+  - first:
+      213: -4051506439284418102
+    second: Cast_1Bit_Transparent_HiRes_4
+  - first:
+      213: -2008057529865512272
+    second: Cast_1Bit_Transparent_HiRes_5
+  - first:
+      213: -8823928510100643813
+    second: Cast_1Bit_Transparent_HiRes_6
+  - first:
+      213: -3998321751583862549
+    second: Cast_1Bit_Transparent_HiRes_7
+  - first:
+      213: 6410702143942670069
+    second: Cast_1Bit_Transparent_HiRes_8
+  - first:
+      213: 2420537436423703030
+    second: Cast_1Bit_Transparent_HiRes_9
+  - first:
+      213: 5335040245436398288
+    second: Cast_1Bit_Transparent_HiRes_10
+  - first:
+      213: 8532995025740898026
+    second: Cast_1Bit_Transparent_HiRes_11
+  - first:
+      213: 7082215723446849381
+    second: Cast_1Bit_Transparent_HiRes_12
+  - first:
+      213: -1903844353073251229
+    second: Cast_1Bit_Transparent_HiRes_13
+  - first:
+      213: -2777535099628121442
+    second: Cast_1Bit_Transparent_HiRes_14
+  - first:
+      213: -3237274848243440079
+    second: Cast_1Bit_Transparent_HiRes_15
+  - first:
+      213: 1247150016232342835
+    second: Cast_1Bit_Transparent_HiRes_16
+  - first:
+      213: 128970497615717681
+    second: Cast_1Bit_Transparent_HiRes_17
+  - first:
+      213: -3658895987986758841
+    second: Cast_1Bit_Transparent_HiRes_18
+  - first:
+      213: 3185884630539879223
+    second: Cast_1Bit_Transparent_HiRes_19
+  - first:
+      213: -717106688035497385
+    second: Cast_1Bit_Transparent_HiRes_20
+  - first:
+      213: 737021416542230074
+    second: Cast_1Bit_Transparent_HiRes_21
+  - first:
+      213: 7125926802801177920
+    second: Cast_1Bit_Transparent_HiRes_22
+  - first:
+      213: -1931558780247261979
+    second: Cast_1Bit_Transparent_HiRes_23
+  - first:
+      213: 8353365588205212914
+    second: Cast_1Bit_Transparent_HiRes_24
+  - first:
+      213: -5478048895278372915
+    second: Cast_1Bit_Transparent_HiRes_25
+  - first:
+      213: 8347845017726298394
+    second: Cast_1Bit_Transparent_HiRes_26
+  - first:
+      213: -8069846640733721035
+    second: Cast_1Bit_Transparent_HiRes_27
+  - first:
+      213: 3414017558048074723
+    second: Cast_1Bit_Transparent_HiRes_28
+  - first:
+      213: -2326509044084831195
+    second: Cast_1Bit_Transparent_HiRes_29
+  - first:
+      213: 1372335923923812455
+    second: Cast_1Bit_Transparent_HiRes_30
+  - first:
+      213: -1520999821894260208
+    second: Cast_1Bit_Transparent_HiRes_31
+  - first:
+      213: 4812324836297903697
+    second: Cast_1Bit_Transparent_HiRes_32
+  - first:
+      213: -1432053811075393413
+    second: Cast_1Bit_Transparent_HiRes_33
+  - first:
+      213: -1636075569906307415
+    second: Cast_1Bit_Transparent_HiRes_34
+  - first:
+      213: -8041439620936247209
+    second: Cast_1Bit_Transparent_HiRes_35
+  - first:
+      213: -5538645942628020954
+    second: Cast_1Bit_Transparent_HiRes_36
+  - first:
+      213: 5022268204061872559
+    second: Cast_1Bit_Transparent_HiRes_37
+  - first:
+      213: -5943874361573919602
+    second: Cast_1Bit_Transparent_HiRes_38
+  - first:
+      213: 3989978279144720091
+    second: Cast_1Bit_Transparent_HiRes_39
+  - first:
+      213: 7518884131469191884
+    second: Cast_1Bit_Transparent_HiRes_40
+  - first:
+      213: 3909781234229824981
+    second: Cast_1Bit_Transparent_HiRes_41
+  - first:
+      213: -8268328262723134516
+    second: Cast_1Bit_Transparent_HiRes_42
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1457
+        width: 195
+        height: 215
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5269f403b44f7c340800000000000000
+      internalID: 4884140924676838949
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_1
+      rect:
+        serializedVersion: 2
+        x: 311
+        y: 1452
+        width: 102
+        height: 122
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 292d5081e10bac850800000000000000
+      internalID: 6398119863931753106
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_2
+      rect:
+        serializedVersion: 2
+        x: 515
+        y: 1452
+        width: 108
+        height: 121
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c9fb83e55931808a0800000000000000
+      internalID: -6338794943272140900
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_3
+      rect:
+        serializedVersion: 2
+        x: 724
+        y: 1459
+        width: 217
+        height: 213
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca5be2b3f062e0e00800000000000000
+      internalID: 1012788813064222124
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_4
+      rect:
+        serializedVersion: 2
+        x: 93
+        y: 1228
+        width: 102
+        height: 120
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ac99e39fb5826c7c0800000000000000
+      internalID: -4051506439284418102
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_5
+      rect:
+        serializedVersion: 2
+        x: 310
+        y: 1222
+        width: 101
+        height: 123
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0ba51d3d052f124e0800000000000000
+      internalID: -2008057529865512272
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_6
+      rect:
+        serializedVersion: 2
+        x: 517
+        y: 1221
+        width: 104
+        height: 124
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b10620075cb1b8580800000000000000
+      internalID: -8823928510100643813
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_7
+      rect:
+        serializedVersion: 2
+        x: 725
+        y: 1228
+        width: 135
+        height: 147
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: be0502b0d8b1388c0800000000000000
+      internalID: -3998321751583862549
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_8
+      rect:
+        serializedVersion: 2
+        x: 92
+        y: 991
+        width: 110
+        height: 136
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f6b98272a367f850800000000000000
+      internalID: 6410702143942670069
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_9
+      rect:
+        serializedVersion: 2
+        x: 305
+        y: 985
+        width: 108
+        height: 142
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6f9c19f49f9779120800000000000000
+      internalID: 2420537436423703030
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_10
+      rect:
+        serializedVersion: 2
+        x: 515
+        y: 985
+        width: 109
+        height: 141
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0da36a346ded90a40800000000000000
+      internalID: 5335040245436398288
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_11
+      rect:
+        serializedVersion: 2
+        x: 699
+        y: 991
+        width: 148
+        height: 136
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aee167324c94b6670800000000000000
+      internalID: 8532995025740898026
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_12
+      rect:
+        serializedVersion: 2
+        x: 92
+        y: 757
+        width: 109
+        height: 150
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 56f4cb26da5194260800000000000000
+      internalID: 7082215723446849381
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_13
+      rect:
+        serializedVersion: 2
+        x: 306
+        y: 747
+        width: 110
+        height: 160
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 36c7f6bd5af2495e0800000000000000
+      internalID: -1903844353073251229
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_14
+      rect:
+        serializedVersion: 2
+        x: 510
+        y: 748
+        width: 111
+        height: 158
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e929c7bfa863479d0800000000000000
+      internalID: -2777535099628121442
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_15
+      rect:
+        serializedVersion: 2
+        x: 707
+        y: 754
+        width: 153
+        height: 157
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 136a4266da3e213d0800000000000000
+      internalID: -3237274848243440079
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_16
+      rect:
+        serializedVersion: 2
+        x: 85
+        y: 506
+        width: 122
+        height: 169
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 335c6230554ce4110800000000000000
+      internalID: 1247150016232342835
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_17
+      rect:
+        serializedVersion: 2
+        x: 300
+        y: 506
+        width: 121
+        height: 169
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 135e3e8fbf13ac100800000000000000
+      internalID: 128970497615717681
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_18
+      rect:
+        serializedVersion: 2
+        x: 503
+        y: 506
+        width: 124
+        height: 169
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 74382fd0c7df83dc0800000000000000
+      internalID: -3658895987986758841
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_19
+      rect:
+        serializedVersion: 2
+        x: 690
+        y: 632
+        width: 15
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 733c4b22139863c20800000000000000
+      internalID: 3185884630539879223
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_20
+      rect:
+        serializedVersion: 2
+        x: 712
+        y: 506
+        width: 122
+        height: 169
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 75a569144435c06f0800000000000000
+      internalID: -717106688035497385
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_21
+      rect:
+        serializedVersion: 2
+        x: 841
+        y: 636
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a36dadcc21d6a3a00800000000000000
+      internalID: 737021416542230074
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_22
+      rect:
+        serializedVersion: 2
+        x: 684
+        y: 620
+        width: 15
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 04536602ca064e260800000000000000
+      internalID: 7125926802801177920
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_23
+      rect:
+        serializedVersion: 2
+        x: 847
+        y: 619
+        width: 15
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5ec3390f589b135e0800000000000000
+      internalID: -1931558780247261979
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_24
+      rect:
+        serializedVersion: 2
+        x: 690
+        y: 592
+        width: 17
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f491f39ebd1de370800000000000000
+      internalID: 8353365588205212914
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_25
+      rect:
+        serializedVersion: 2
+        x: 841
+        y: 592
+        width: 14
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dc726bebd8f0af3b0800000000000000
+      internalID: -5478048895278372915
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_26
+      rect:
+        serializedVersion: 2
+        x: 683
+        y: 559
+        width: 16
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a19279990d089d370800000000000000
+      internalID: 8347845017726298394
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_27
+      rect:
+        serializedVersion: 2
+        x: 840
+        y: 540
+        width: 14
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 53eef237c35220090800000000000000
+      internalID: -8069846640733721035
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_28
+      rect:
+        serializedVersion: 2
+        x: 847
+        y: 558
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3ebe66c71e6016f20800000000000000
+      internalID: 3414017558048074723
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_29
+      rect:
+        serializedVersion: 2
+        x: 690
+        y: 541
+        width: 15
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 52c079cc95496bfd0800000000000000
+      internalID: -2326509044084831195
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_30
+      rect:
+        serializedVersion: 2
+        x: 785
+        y: 387
+        width: 15
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7608cf970448b0310800000000000000
+      internalID: 1372335923923812455
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_31
+      rect:
+        serializedVersion: 2
+        x: 797
+        y: 402
+        width: 24
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 01a6f8878b254eae0800000000000000
+      internalID: -1520999821894260208
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_32
+      rect:
+        serializedVersion: 2
+        x: 95
+        y: 315
+        width: 104
+        height: 72
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 15e835b11ffc8c240800000000000000
+      internalID: 4812324836297903697
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_33
+      rect:
+        serializedVersion: 2
+        x: 309
+        y: 310
+        width: 104
+        height: 72
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b785b9b65a2502ce0800000000000000
+      internalID: -1432053811075393413
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_34
+      rect:
+        serializedVersion: 2
+        x: 517
+        y: 311
+        width: 104
+        height: 71
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ae2a0effed7b49e0800000000000000
+      internalID: -1636075569906307415
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_35
+      rect:
+        serializedVersion: 2
+        x: 721
+        y: 313
+        width: 105
+        height: 75
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 758d7572541176090800000000000000
+      internalID: -8041439620936247209
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_36
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 219
+        height: 175
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 62d8ff43cd6c223b0800000000000000
+      internalID: -5538645942628020954
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_37
+      rect:
+        serializedVersion: 2
+        x: 301
+        y: 98
+        width: 133
+        height: 76
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa1d8dd825ea2b540800000000000000
+      internalID: 5022268204061872559
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_38
+      rect:
+        serializedVersion: 2
+        x: 509
+        y: 99
+        width: 131
+        height: 73
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e84b5d892cd138da0800000000000000
+      internalID: -5943874361573919602
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_39
+      rect:
+        serializedVersion: 2
+        x: 707
+        y: 141
+        width: 26
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd602f5ea104f5730800000000000000
+      internalID: 3989978279144720091
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_40
+      rect:
+        serializedVersion: 2
+        x: 712
+        y: 152
+        width: 21
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ccaea83e741785860800000000000000
+      internalID: 7518884131469191884
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_41
+      rect:
+        serializedVersion: 2
+        x: 737
+        y: 0
+        width: 204
+        height: 178
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5ddc1cf4155524630800000000000000
+      internalID: 3909781234229824981
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Cast_1Bit_Transparent_HiRes_42
+      rect:
+        serializedVersion: 2
+        x: 712
+        y: 125
+        width: 21
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ccb9016a04ff04d80800000000000000
+      internalID: -8268328262723134516
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      Cast_1Bit_Transparent_HiRes_0: 4884140924676838949
+      Cast_1Bit_Transparent_HiRes_1: 6398119863931753106
+      Cast_1Bit_Transparent_HiRes_10: 5335040245436398288
+      Cast_1Bit_Transparent_HiRes_11: 8532995025740898026
+      Cast_1Bit_Transparent_HiRes_12: 7082215723446849381
+      Cast_1Bit_Transparent_HiRes_13: -1903844353073251229
+      Cast_1Bit_Transparent_HiRes_14: -2777535099628121442
+      Cast_1Bit_Transparent_HiRes_15: -3237274848243440079
+      Cast_1Bit_Transparent_HiRes_16: 1247150016232342835
+      Cast_1Bit_Transparent_HiRes_17: 128970497615717681
+      Cast_1Bit_Transparent_HiRes_18: -3658895987986758841
+      Cast_1Bit_Transparent_HiRes_19: 3185884630539879223
+      Cast_1Bit_Transparent_HiRes_2: -6338794943272140900
+      Cast_1Bit_Transparent_HiRes_20: -717106688035497385
+      Cast_1Bit_Transparent_HiRes_21: 737021416542230074
+      Cast_1Bit_Transparent_HiRes_22: 7125926802801177920
+      Cast_1Bit_Transparent_HiRes_23: -1931558780247261979
+      Cast_1Bit_Transparent_HiRes_24: 8353365588205212914
+      Cast_1Bit_Transparent_HiRes_25: -5478048895278372915
+      Cast_1Bit_Transparent_HiRes_26: 8347845017726298394
+      Cast_1Bit_Transparent_HiRes_27: -8069846640733721035
+      Cast_1Bit_Transparent_HiRes_28: 3414017558048074723
+      Cast_1Bit_Transparent_HiRes_29: -2326509044084831195
+      Cast_1Bit_Transparent_HiRes_3: 1012788813064222124
+      Cast_1Bit_Transparent_HiRes_30: 1372335923923812455
+      Cast_1Bit_Transparent_HiRes_31: -1520999821894260208
+      Cast_1Bit_Transparent_HiRes_32: 4812324836297903697
+      Cast_1Bit_Transparent_HiRes_33: -1432053811075393413
+      Cast_1Bit_Transparent_HiRes_34: -1636075569906307415
+      Cast_1Bit_Transparent_HiRes_35: -8041439620936247209
+      Cast_1Bit_Transparent_HiRes_36: -5538645942628020954
+      Cast_1Bit_Transparent_HiRes_37: 5022268204061872559
+      Cast_1Bit_Transparent_HiRes_38: -5943874361573919602
+      Cast_1Bit_Transparent_HiRes_39: 3989978279144720091
+      Cast_1Bit_Transparent_HiRes_4: -4051506439284418102
+      Cast_1Bit_Transparent_HiRes_40: 7518884131469191884
+      Cast_1Bit_Transparent_HiRes_41: 3909781234229824981
+      Cast_1Bit_Transparent_HiRes_42: -8268328262723134516
+      Cast_1Bit_Transparent_HiRes_5: -2008057529865512272
+      Cast_1Bit_Transparent_HiRes_6: -8823928510100643813
+      Cast_1Bit_Transparent_HiRes_7: -3998321751583862549
+      Cast_1Bit_Transparent_HiRes_8: 6410702143942670069
+      Cast_1Bit_Transparent_HiRes_9: 2420537436423703030
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
