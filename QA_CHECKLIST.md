@@ -6,11 +6,11 @@ steps for every failure.
 
 ## Smoke test
 
-- [ ] Unity opens `Episode 1` with no missing-script warnings or Console exceptions.
-- [ ] Play Mode starts with title UI visible and Dialogue, MIGHTY QUESTS, Quest Complete
+- [x] Unity opens `Episode 1` with no missing-script warnings or Console exceptions.
+- [x] Play Mode starts with title UI visible and Dialogue, MIGHTY QUESTS, Quest Complete
       Popup, Inventory, and Pause UI hidden.
-- [ ] PressStart2P is used by new UI text; no unexpected Arial/default-font UI is visible.
-- [ ] The game can be stopped and started repeatedly without duplicated managers, UI, music,
+- [x] PressStart2P is used by new UI text; no unexpected Arial/default-font UI is visible.
+- [x] The game can be stopped and started repeatedly without duplicated managers, UI, music,
       or input responses.
 
 ## Title and player setup
