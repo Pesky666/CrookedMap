@@ -305,6 +305,14 @@ public sealed class TankardShuffleOpponent : MonoBehaviour
 
     private void ResolveDialogueUi()
     {
+        var desiredPanel = DialogueUiRegistry.ResolvePanel(challenger != null ? challenger.PlayerSlot : 1);
+        if (desiredPanel != dialoguePanel)
+        {
+            dialoguePanel = desiredPanel;
+            dialogueText = null;
+            acceptButton = null;
+            declineButton = null;
+        }
         if (dialoguePanel == null)
             foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsInactive.Include))
             {

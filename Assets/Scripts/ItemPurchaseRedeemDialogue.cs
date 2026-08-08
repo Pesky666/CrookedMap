@@ -14,8 +14,12 @@ public sealed class ItemPurchaseRedeemDialogue : MonoBehaviour
     [SerializeField] private string purchasedItemId = "LOTTERY_TICKET";
     [SerializeField] private string purchasedItemName = "LOTTERY TICKET";
     [SerializeField] private Sprite purchasedItemIcon;
-    [SerializeField, TextArea] private string purchasePrompt = "ONE GROAT FOR A TICKET?";
-    [SerializeField, TextArea] private string purchaseSuccess = "GOOD LUCK.";
+    [Header("Character Purchase Dialogue")]
+    [SerializeField, TextArea] private string pipPurchasePrompt = "ONE GROAT FOR A TICKET?";
+    [SerializeField, TextArea] private string bramblePurchasePrompt = "ONE GROAT FOR A TICKET?";
+    [SerializeField, TextArea] private string pipPurchaseSuccess = "GOOD LUCK.";
+    [SerializeField, TextArea] private string bramblePurchaseSuccess = "GOOD LUCK.";
+    [Header("Purchase Settings")]
     [SerializeField, TextArea] private string insufficientGold = "NO GROAT, NO TICKET.";
     [SerializeField] private string buyLabel = "BUY";
     [SerializeField] private string declineLabel = "NO";
@@ -86,7 +90,9 @@ public sealed class ItemPurchaseRedeemDialogue : MonoBehaviour
         if (requiresSeparation || active != null || !collision.gameObject.CompareTag("Player")) return;
         var candidate = collision.gameObject.GetComponent<PlayerController>();
         if (candidate == null || !candidate.IsPlaying) return;
-        ResolveUi();
+        // Resolve against the colliding Player before assigning the active dialogue
+        // owner. On a fresh interaction `player` is intentionally still null here.
+        ResolveUi(candidate.PlayerSlot);
         if (panel == null || primaryButton == null)
         {
             Debug.LogWarning($"{name} could not resolve the shared Dialogue panel or its Button.", this);
@@ -106,7 +112,7 @@ public sealed class ItemPurchaseRedeemDialogue : MonoBehaviour
     {
         choosing = true;
         buySelected = true;
-        SetText(purchasePrompt);
+        SetText(CharacterText(pipPurchasePrompt, bramblePurchasePrompt));
         ConfigureButton(primaryButton, buyLabel, Buy);
         if (secondaryButton == null)
         {
@@ -149,7 +155,7 @@ public sealed class ItemPurchaseRedeemDialogue : MonoBehaviour
             rewardName: rewardItemName,
             rewardDescription: rewardDescription,
             rewardIcon: rewardItemIcon);
-        ShowResult(purchaseSuccess);
+        ShowResult(CharacterText(pipPurchaseSuccess, bramblePurchaseSuccess));
     }
 
     private void Decline()
@@ -183,8 +189,15 @@ public sealed class ItemPurchaseRedeemDialogue : MonoBehaviour
 
     private void OnDisable() { if (active == this) Close(); }
 
-    private void ResolveUi()
+    private void ResolveUi(int playerSlot = 0)
     {
+        var desiredPanel = DialogueUiRegistry.ResolvePanel(playerSlot == 0 ? 1 : playerSlot);
+        if (desiredPanel != panel)
+        {
+            panel = desiredPanel;
+            dialogueText = null;
+            primaryButton = null;
+        }
         if (panel == null)
             foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsInactive.Include))
             {
@@ -230,6 +243,11 @@ public sealed class ItemPurchaseRedeemDialogue : MonoBehaviour
     }
 
     private void SetText(string value) { if (dialogueText != null) dialogueText.text = $"{name.ToUpperInvariant()}: {value}"; }
+
+    private string CharacterText(string pipText, string brambleText)
+    {
+        return player != null && player.Character == PlayerCharacter.Pip ? pipText : brambleText;
+    }
 
     private static Transform FindChild(Transform parent, string childName)
     {

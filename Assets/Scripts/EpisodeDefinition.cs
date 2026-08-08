@@ -45,6 +45,13 @@ public sealed class EpisodeDefinition : ScriptableObject
         public string requiredItemId;
         [Tooltip("Remove the required item from inventory when it is handed over.")]
         public bool consumeRequiredItem = true;
+        [Header("Quest Reward")]
+        public TaskListManager.RewardKind rewardKind;
+        [Min(0)] public int goldReward;
+        public string rewardItemId;
+        public string rewardItemName;
+        [TextArea(2, 3)] public string rewardItemDescription;
+        public Sprite rewardItemIcon;
     }
 
     [Serializable]

@@ -48,7 +48,7 @@ public sealed class LocationDialogueTrigger : MonoBehaviour
         var player = other.GetComponent<PlayerController>();
         if (player == null || !player.IsPlaying) return;
         fired = true;
-        Show(sentence, speaker, true);
+        Show(sentence, speaker, true, player.PlayerSlot);
     }
 
     private void Update()
@@ -66,9 +66,9 @@ public sealed class LocationDialogueTrigger : MonoBehaviour
         }
     }
 
-    private void Show(string message, PlayerCharacter speakingCharacter, bool lockPlayers)
+    private void Show(string message, PlayerCharacter speakingCharacter, bool lockPlayers, int playerSlot = 1)
     {
-        ResolveUi();
+        ResolveUi(playerSlot);
         if (dialoguePanel == null) return;
         active = this;
         dialoguePanel.SetActive(true);
@@ -119,8 +119,15 @@ public sealed class LocationDialogueTrigger : MonoBehaviour
         Gizmos.matrix = previous;
     }
 
-    private void ResolveUi()
+    private void ResolveUi(int playerSlot = 1)
     {
+        var desiredPanel = DialogueUiRegistry.ResolvePanel(playerSlot);
+        if (desiredPanel != dialoguePanel)
+        {
+            dialoguePanel = desiredPanel;
+            dialogueText = null;
+            closeButton = null;
+        }
         if (dialoguePanel == null)
             foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsInactive.Include))
             {

@@ -108,7 +108,7 @@ public sealed class FishingSpot : MonoBehaviour
         var player = other.GetComponentInParent<PlayerController>();
         if (player == null) return;
         nearbyPlayers.Remove(player);
-        player.SetFishingPromptVisible(false);
+        player.SetFishingPromptVisible(HasAvailableSpotFor(player));
         if (player == fisher) Finish(false, false);
     }
 
@@ -140,6 +140,13 @@ public sealed class FishingSpot : MonoBehaviour
 
     private bool CanStart(PlayerController player) =>
         state == State.Idle && nearbyPlayers.Contains(player) && player.IsPlaying && !player.IsInputLocked;
+
+    private static bool HasAvailableSpotFor(PlayerController player)
+    {
+        foreach (var spot in spots)
+            if (spot != null && spot.state == State.Idle && spot.nearbyPlayers.Contains(player)) return true;
+        return false;
+    }
 
     private void StartFishing(PlayerController player)
     {
@@ -185,16 +192,17 @@ public sealed class FishingSpot : MonoBehaviour
     private void Finish(bool caught, bool playResultSound = true)
     {
         if (fisher == null) return;
+        var finishedPlayer = fisher;
         var outcome = caught ? RollCatch() : null;
-        if (outcome != null) outcome.Award(fisher);
+        if (outcome != null) outcome.Award(finishedPlayer);
         if (playResultSound)
-            fisher.PlayOneShot(outcome != null && outcome.IsFish ? fishOnClip : fishFailClip, 0.75f);
+            finishedPlayer.PlayOneShot(outcome != null && outcome.IsFish ? fishOnClip : fishFailClip, 0.75f);
         if (bobberSpawnPoint != null) bobberSpawnPoint.SetActive(false);
         SetFishingTimerActive(false);
-        fisher.SetFishingPresentation(false);
-        fisher.SetFishingPromptVisible(nearbyPlayers.Contains(fisher));
+        finishedPlayer.SetFishingPresentation(false);
         fisher = null;
         state = State.Idle;
+        finishedPlayer.SetFishingPromptVisible(HasAvailableSpotFor(finishedPlayer));
     }
 
     private bool BobberIsLeftOf(PlayerController player) =>

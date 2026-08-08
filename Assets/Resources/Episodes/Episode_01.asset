@@ -19,33 +19,11 @@ MonoBehaviour:
   npcSequences:
   - npcId: NPC_1
     stages:
-    - dialogue: FIND MY RAKE. IT HAS IMPORTANT LEAVES TO MOVE.
+    - conversation: []
+      dialogue: FIND MY RAKE. IT HAS IMPORTANT LEAVES TO MOVE.
       unlockTaskId: FIND_RAKE
       unlockTaskTitle: FIND THE RAKE
       unlockTaskTarget: 1
       advanceAfterTaskId: FIND_RAKE
       requiredItemId: RAKE
-      consumeRequiredItem: 1
-    - dialogue: MY RAKE! NOW I CAN RETURN TO DOING NOTHING.
-      unlockTaskId: 
-      unlockTaskTitle: 
-      unlockTaskTarget: 1
-      advanceAfterTaskId: 
-      requiredItemId: 
-      consumeRequiredItem: 1
-  - npcId: Doofus
-    stages:
-    - conversation:
-      - speaker: 0
-        text: I HAVE BEEN THINKING VERY HARD.
-      - speaker: 1
-        text: ABOUT WHAT?
-      - speaker: 0
-        text: I FORGOT. THAT IS HOW HARD I WAS THINKING.
-      dialogue:
-      unlockTaskId:
-      unlockTaskTitle:
-      unlockTaskTarget: 1
-      advanceAfterTaskId:
-      requiredItemId:
       consumeRequiredItem: 1

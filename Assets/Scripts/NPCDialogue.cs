@@ -38,6 +38,13 @@ public sealed class NPCDialogue : MonoBehaviour
     [SerializeField] private bool consumeRequiredItem = true;
     [Tooltip("When disabled, the quest-completion acknowledgement is shown once, then this NPC is silent.")]
     [SerializeField] private bool repeatCompletedDialogue;
+    [Header("Inspector Quest Reward")]
+    [SerializeField] private TaskListManager.RewardKind rewardKind;
+    [SerializeField, Min(0)] private int goldReward;
+    [SerializeField] private string rewardItemId;
+    [SerializeField] private string rewardItemName;
+    [SerializeField, TextArea(2, 3)] private string rewardItemDescription;
+    [SerializeField] private Sprite rewardItemIcon;
 
     [Header("Episode Asset (Optional)")]
     [SerializeField] private string episodeNpcId;
@@ -114,8 +121,8 @@ public sealed class NPCDialogue : MonoBehaviour
         if (GetComponent<ItemPurchaseRedeemDialogue>()?.IsActive == true) return;
         var playerController = collision.gameObject.GetComponent<PlayerController>();
         if (playerController == null || !playerController.IsPlaying) return;
-        ResolveSceneUi();
         var playerInventory = collision.gameObject.GetComponent<InventoryManager>();
+        ResolveSceneUi(playerController.PlayerSlot);
         var npcId = string.IsNullOrWhiteSpace(episodeNpcId) ? gameObject.name : episodeNpcId;
         var usesInspectorQuest = unlocksTask;
         var hasEpisode = !usesInspectorQuest && EpisodeManager.Instance != null && EpisodeManager.Instance.HasEpisode(npcId);
@@ -124,14 +131,15 @@ public sealed class NPCDialogue : MonoBehaviour
 
         if (usesInspectorQuest)
         {
-            TaskListManager.Instance?.UnlockTask(taskId, taskTitle, taskTarget, taskDescription, taskIconKey);
+            TaskListManager.Instance?.UnlockTask(taskId, taskTitle, taskTarget, taskDescription, taskIconKey,
+                rewardKind, goldReward, rewardItemId, rewardItemName, rewardItemDescription, rewardItemIcon);
             var taskToComplete = string.IsNullOrWhiteSpace(advanceAfterTaskId) ? taskId : advanceAfterTaskId;
             var hasRequiredItem = !string.IsNullOrWhiteSpace(requiredItemId) &&
                 playerInventory != null && playerInventory.HasItem(requiredItemId);
             if (!inspectorQuestFinished && hasRequiredItem)
             {
                 if (consumeRequiredItem) playerInventory.RemoveItem(requiredItemId);
-                TaskListManager.Instance?.CompleteTask(taskToComplete);
+                TaskListManager.Instance?.TurnInTask(taskToComplete, playerController);
                 inspectorQuestFinished = true;
             }
             if (inspectorQuestFinished)
@@ -147,7 +155,7 @@ public sealed class NPCDialogue : MonoBehaviour
         }
         BeginConversation(displayedConversation, collision.gameObject, playerController);
         if (!string.IsNullOrWhiteSpace(progressTaskIdOnTalk) && TaskListManager.Instance != null)
-            TaskListManager.Instance.AddProgress(progressTaskIdOnTalk, progressAmountOnTalk);
+            TaskListManager.Instance.AddProgress(progressTaskIdOnTalk, progressAmountOnTalk, playerController);
     }
 
     private void OnCollisionExit2D(Collision2D collision)
@@ -219,8 +227,16 @@ public sealed class NPCDialogue : MonoBehaviour
         };
     }
 
-    private void ResolveSceneUi()
+    private void ResolveSceneUi(int playerSlot = 0)
     {
+        var desiredPanel = DialogueUiRegistry.ResolvePanel(playerSlot == 0 ? 1 : playerSlot);
+        if (desiredPanel != dialoguePanel)
+        {
+            dialoguePanel = desiredPanel;
+            dialogueText = null;
+            advanceButton = null;
+            advanceUiButton = null;
+        }
         if (dialoguePanel == null)
         {
             var canvases = FindObjectsByType<Canvas>(FindObjectsInactive.Include);

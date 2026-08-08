@@ -25,7 +25,7 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _ColorLevels: 7.61
+    - _ColorLevels: 6.3
     - _DitherStrength: 0.691
     - _HalftoneScale: 2.02
     - _NoiseStrength: 0.0265

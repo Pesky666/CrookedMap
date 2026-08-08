@@ -19,6 +19,8 @@ available at runtime.
 - [Controls](#controls)
 - [Runtime Components](#runtime-components)
   - [PlayerController](#playercontroller)
+  - [Split dialogue presentation](#split-dialogue-presentation)
+  - [IrisWarpTrigger](#iriswarptrigger)
   - [EnemyBehaviour](#enemybehaviour)
   - [PushableObject2D](#pushableobject2d)
   - [InventoryManager](#inventorymanager)
@@ -69,6 +71,11 @@ This checkpoint contains the playable movement/combat loop, health and death, en
   stable component APIs and IDs rather than scene-object knowledge or bespoke scripts.
 - `Assets/Fonts/PressStart2P-Regular SDF.asset` is the project-wide TextMeshPro default
   font. New TMP world/UI text inherits it unless a component deliberately overrides it.
+  `UiTypographyPolicy` enforces the only three TMP UI sizes: **Title 32**, **Body 16**,
+  and **Button 8**. A TMP label beneath a Unity UI `Button` always receives the Button size.
+  The Pause screen's large `Resume` and `Quit` actions are deliberate Body-size (16) button
+  exceptions, because their authored panels have space for a full readable action label.
+  It disables TMP autosizing so authored UI does not silently introduce a third size.
   The legacy IMGUI location-arrival banner has a direct `PressStart2P-Regular.ttf`
   reference on each `PlayerController`, because TMP source-font metadata is unavailable
   in a player build. `PlayerController.OnValidate` fills this authoring field whenever
@@ -196,6 +203,64 @@ Owns player movement, facing, attack timing, health, contact damage, death, rest
   Its outer iris edge is projected to the viewport boundary per ray, and explicit corner rays
   close the rectangle without gaps.
 
+<a id="split-dialogue-presentation"></a>
+### Split dialogue presentation
+
+Keep `Dialogue` as the authored one-player panel. In the same Canvas, author matching
+`Dialogue_P1` and `Dialogue_P2` roots, each with its own `Dialogue Text` TMP child and `BUTTON`.
+Run **Tools > Crooked Map > Connect Authored Split Dialogue** once and save. The resolver trims
+accidental trailing whitespace from these authored root names. The tool adds only
+Canvas presentation components to those authored roots; it does not create dialogue artwork.
+
+In two-player play, `DialogueUiRegistry` selects the panel belonging to the player who opened
+the conversation. Each panel renders through that player's camera and therefore fills only that
+player's viewport. In one-player play, the original `Dialogue` remains in use. The session hides
+all three roots in both `Awake` and `Start`, so roots accidentally saved active cannot render on
+the title or game. Each panel's authored TMP bounds control wrapping within its box.
+During split-screen, the selected authored panel is compacted to 180 Canvas units high with a
+true 18 Canvas-unit gap below it (accounting for its centred RectTransform pivot), and its
+`Dialogue Text` uses opaque-black 18–32 point TMP autosizing. This is presentation-only; the
+one-player `Dialogue` panel's authored height and font settings are not changed.
+MIGHTY QUESTS no longer opens automatically when a task is added. Instead, the authored
+`QuestComplete Popup` displays for three seconds: its authored `QuestMessage` TMP child is set to
+`NEW QUEST` on unlock and `QUEST COMPLETE` on completion. The popup artwork should include the
+static control hint `QUEST ADDED [R / TAB]`; players open MIGHTY QUESTS themselves using their
+Quest control. MIGHTY QUESTS retains its authored three-card layout. In split-screen only, its TMP labels use
+opaque-black Title 32 / Body 16 policy sizing so quest names, descriptions, and undiscovered
+cards remain readable within the player viewport; one-player quest typography remains authored
+unchanged.
+Every `Dialogue Text` field is explicitly reapplied as opaque-black Body 16 when a dialogue panel
+is selected, preventing its presentation hierarchy from incorrectly treating it as an 8-point
+button label. Split panels compensate their inherited half-screen Canvas scale through the text
+transform (not a third font size), so Body 16 remains visually readable without changing the
+project typography tokens. Solo dialogue uses its own 0.75 presentation scale, calibrated for
+legibility on the full-screen Canvas, and its text is an explicit **20pt** exception; split
+dialogue remains Body 16pt. A split text field scales from a centred half-size source rect, so
+its final visual bounds remain inside its authored dialogue box rather than clipping either edge.
+The presentation follows the actual camera viewport, not simply player count: two players in the
+same location use the shared full-screen `Dialogue` panel and solo 20pt treatment; this decision
+uses their registered location IDs rather than a camera viewport that can be one frame behind a
+room transition. Dedicated P1/P2 panels are used only for players in different locations.
+Purchase offers resolve their panel from the colliding player before that player becomes the
+active offer owner, so a first solo Barmaid interaction is null-safe.
+
+<a id="iriswarptrigger"></a>
+### IrisWarpTrigger
+
+Use this reusable component for an authored in-scene warp effect, rather than writing
+location-specific teleport code. Put `IrisWarpTrigger` on any GameObject with a 2D trigger
+collider and assign an authored destination Transform. As a convenience, it automatically
+uses a direct child called `WarpToHere` when the destination field is blank.
+
+On entering the trigger, the entering player is input-locked, the shared iris closes around
+them, `PlayerController.Teleport` moves them to the marker (clearing velocity safely), and the
+iris opens again. It works per player and uses the relevant player camera in split-screen.
+The short per-player retrigger delay prevents immediately re-entering the same warp.
+
+For the existing `WarpTree`, select **Tools > Crooked Map > Connect Authored Warp Trees** once,
+then save the scene. The menu adds this component only to authored objects named `WarpTree` that
+already contain a Collider2D; no trigger, destination, or visual is created at runtime.
+
 <a id="enemybehaviour"></a>
 ### EnemyBehaviour
 
@@ -292,6 +357,9 @@ same NPC.
   always read from the Player who bumped the NPC.
 - **Price**, purchased item ID/name/icon, dialogue, and optional use-reward item
   ID/name/description/icon are Inspector data.
+- **Pip Purchase Prompt**, **Bramble Purchase Prompt**, **Pip Purchase Success**, and
+  **Bramble Purchase Success** are the only purchase dialogue fields. There is no shared
+  purchase prompt because every buyer is Pip or Bramble.
 - The purchased item can be configured to reveal its reward from the Player's own
   inventory with the generic `Grant Item` use effect.
 - It locks only the interacting Player while the dialogue is open and requires the
@@ -342,9 +410,18 @@ their gold, tickets, and rings separate.
    | Price | `1` |
    | Purchased Item ID | `LOTTERY_TICKET` |
    | Purchased Item Name | `LOTTERY TICKET` |
-   | Purchase Prompt | `ONE GROAT FOR A TICKET?` |
-   | Purchase Success | `CHECK YOUR ITEMS.` |
+   | Pip / Bramble Purchase Prompt | `ONE GROAT FOR A TICKET?` |
+   | Pip / Bramble Purchase Success | `CHECK YOUR ITEMS.` |
    | Buy Label / Decline Label | `BUY` / `NO` |
+
+   To write different Dave lines without a bespoke script, fill the optional character overrides:
+
+   | Field | Example |
+   | --- | --- |
+   | Pip Purchase Prompt | `ONE GROAT FOR A TICKET, PIP?` |
+   | Bramble Purchase Prompt | `TRY YOUR LUCK, BRAMBLE?` |
+   | Pip Purchase Success | `GOOD LUCK, PIP.` |
+   | Bramble Purchase Success | `DON'T SPEND IT ALL, BRAMBLE.` |
 
 3. Enter these values in the ticket's optional **Use Reward** fields:
 
@@ -412,6 +489,12 @@ Dialogue**. Subsequent talks show **Reminder Dialogue** until the Player has **R
 Item Id**. The item is optionally consumed, the task completes, and **Completed Dialogue**
 shows. It has no episode-specific branches and supports either player through the same
 Dialogue UI.
+
+Each quest can grant exactly one completion reward. Set **Reward Kind** to **Gold** and
+enter **Gold Reward**, or choose **Item** and fill in the reward item's stable ID, display
+name, description, and optional icon. The player who completes the quest receives the
+reward; shared quest state prevents a second payout. Episode dialogue stages expose the
+same reward fields.
 
 The normal Action button chooses Yes while the offer is open; the ordinary UI buttons
 remain available for mouse/touch. The `CONTINUE` button or Action closes result lines.
@@ -604,6 +687,10 @@ while the log is open, so the quest screen is always the topmost presentation.
 UI button or performed through a player keyboard/gamepad control. It debounces same-frame
 UI listener and dialogue-handler calls so one press produces one beep.
 
+Arm-wrestle power-bar labels (`YOU` and the opponent name) are legacy IMGUI, not TMP. They
+explicitly use the project PressStart source font and compact Button 8 size, then restore the
+global IMGUI skin after drawing so they follow the same typography policy.
+
 If a retired component has been removed from the project, run **Tools > Crooked Map > Remove Missing Scripts From Open Scene**, then save. It removes only missing-script slots from the current scene.
 resolved and activated by input or quest completion.
 
@@ -616,10 +703,10 @@ resolved and activated by input or quest completion.
   retained only as an authored source until you remove it. `Tools > Crooked Map >
   Remove Legacy TaskList UI` permanently removes the old `TaskList` roots and marks
   the open scene dirty for you to save.
-- Completing a quest opens the authored scene root `QuestComplete Popup`, assigns its
-  child `QuestIcon`, and hides the popup after three real-time seconds.
-- Unlocking a quest automatically opens `QUESTS` after the current dialogue closes.
-  Either Player can then toggle the shared screen: P1 uses `R`, P2 uses Right Shift, and a
+- Unlocking or completing a quest opens the authored scene root `QuestComplete Popup` for three
+  real-time seconds, assigns its child `QuestIcon`, and changes its `QuestMessage` child to
+  `NEW QUEST` or `QUEST COMPLETE` respectively. It does not open `QUESTS` automatically.
+  Either Player can toggle the shared screen: P1 uses `R`, P2 uses Right Shift, and a
   gamepad uses its West button. Hotkeys are polled through each Player's always-active
   `InventoryManager` (not the hidden UI), matching the proven inventory input path, so
   they remain available while `QUESTS` is inactive. These are separate from movement,
@@ -627,11 +714,22 @@ resolved and activated by input or quest completion.
 - Quest offer components expose **Quest Description** and **Quest Icon Key**. Leave the
   key blank to derive it from the stable Task Id.
 
-Quest icon files live in `Assets/Resources/QuestIcons/`. Name each icon from its task
-ID by removing separators and using PascalCase: `RAT_KING` uses `RatKing.png`,
-`RAT_RING` uses `RatRing.png`, and `CATCH_FISH` uses `CatchFish.png`. The extension is
-not entered in **Quest Icon Key**. Import each as a Sprite; the system also supports a
-`RawImage` in the authored UI by using that sprite's texture.
+#### Authoring quest icons once for both presentations
+
+Quest icon files live in `Assets/Resources/QuestIcons/`. Name each icon from its task ID by
+removing separators and using PascalCase: `RAT_KING` uses `RatKing.png`, `RAT_RING` uses
+`RatRing.png`, and `CATCH_FISH` uses `CatchFish.png`. Import the artwork as **Sprite (2D and UI)**.
+
+Set the quest source component's **Quest Icon Key** to that filename without `.png` (for example,
+`RatKing`). Leave it blank only when the PascalCase task-ID conversion is exactly the desired
+filename. `TaskListManager` uses that one key for both authored destinations:
+
+- `QUESTS` card child `QuestIcon`
+- `QuestComplete Popup` child `QuestIcon`
+
+Both destinations therefore always show the same icon without separate setup. A `RawImage` is
+also supported in either authored destination; it receives the same Sprite's texture. Do not put
+duplicate quest artwork beside the popup or template—keep the one source asset in `QuestIcons`.
 
 For input diagnosis, pressing a quest binding plays `SFX/ButtonBeep` and logs
 `QUEST INPUT` in the Console. The quest service then logs whether it opened the panel

@@ -23,6 +23,7 @@ public sealed class PauseMenuController : MonoBehaviour
         BuildQuitButton();
         ApplyWhiteBackgroundContrast();
         ApplyViewportLayout();
+        UiTypographyPolicy.ApplyAll();
         if (pauseScreen != null) pauseScreen.SetActive(false);
         if (resumeButton != null) resumeButton.onClick.AddListener(Resume);
         if (quitButton != null) quitButton.onClick.AddListener(QuitGame);
@@ -114,13 +115,13 @@ public sealed class PauseMenuController : MonoBehaviour
     private void ApplyViewportLayout()
     {
         if (pauseScreen == null) return;
-        SetLayout("PAUSED", new Vector2(0f, 170f), new Vector2(620f, 42f), 24f);
-        SetLayout("MUSIC", new Vector2(-235f, 115f), new Vector2(180f, 30f), 16f);
-        SetLayout("SFX", new Vector2(-235f, 65f), new Vector2(180f, 30f), 16f);
+        SetLayout("PAUSED", new Vector2(0f, 170f), new Vector2(620f, 42f), UiTypographyPolicy.TitleSize);
+        SetLayout("MUSIC", new Vector2(-235f, 115f), new Vector2(180f, 30f), UiTypographyPolicy.BodySize);
+        SetLayout("SFX", new Vector2(-235f, 65f), new Vector2(180f, 30f), UiTypographyPolicy.BodySize);
         SetLayout("Music Slider", new Vector2(70f, 115f), new Vector2(330f, 24f));
         SetLayout("SFX Slider", new Vector2(70f, 65f), new Vector2(330f, 24f));
-        SetLayout("Music Value", new Vector2(285f, 115f), new Vector2(70f, 30f), 16f);
-        SetLayout("SFX Value", new Vector2(285f, 65f), new Vector2(70f, 30f), 16f);
+        SetLayout("Music Value", new Vector2(285f, 115f), new Vector2(70f, 30f), UiTypographyPolicy.BodySize);
+        SetLayout("SFX Value", new Vector2(285f, 65f), new Vector2(70f, 30f), UiTypographyPolicy.BodySize);
         HideLegacyControlText();
         SetLayout("Resume", new Vector2(0f, -205f), new Vector2(180f, 38f));
         SetLayout("Quit", new Vector2(245f, -205f), new Vector2(140f, 38f));

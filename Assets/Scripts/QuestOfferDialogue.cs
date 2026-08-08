@@ -25,6 +25,13 @@ public sealed class QuestOfferDialogue : MonoBehaviour
     [SerializeField, Min(1)] private int taskTarget = 1;
     [SerializeField] private string requiredItemId;
     [SerializeField] private bool consumeRequiredItem = true;
+    [Header("Quest Reward")]
+    [SerializeField] private TaskListManager.RewardKind rewardKind;
+    [SerializeField, Min(0)] private int goldReward;
+    [SerializeField] private string rewardItemId;
+    [SerializeField] private string rewardItemName;
+    [SerializeField, TextArea(2, 3)] private string rewardItemDescription;
+    [SerializeField] private Sprite rewardItemIcon;
 
     private PlayerController player;
     private bool questAccepted;
@@ -71,7 +78,7 @@ public sealed class QuestOfferDialogue : MonoBehaviour
             player = null;
             return;
         }
-        ResolveUi();
+        ResolveUi(player.PlayerSlot);
         if (dialoguePanel == null || primaryButton == null)
         {
             Debug.LogWarning($"{name} could not resolve the shared Dialogue panel or BUTTON.", this);
@@ -143,7 +150,8 @@ public sealed class QuestOfferDialogue : MonoBehaviour
         if (!choosing) return;
         UiButtonBeep.Play();
         questAccepted = true;
-        TaskListManager.Instance?.UnlockTask(taskId, taskTitle, taskTarget, taskDescription, taskIconKey);
+        TaskListManager.Instance?.UnlockTask(taskId, taskTitle, taskTarget, taskDescription, taskIconKey,
+            rewardKind, goldReward, rewardItemId, rewardItemName, rewardItemDescription, rewardItemIcon);
         ShowResult(acceptedDialogue);
     }
 
@@ -160,7 +168,7 @@ public sealed class QuestOfferDialogue : MonoBehaviour
         var inventory = player != null ? player.Inventory : null;
         if (inventory == null || !inventory.HasItem(requiredItemId)) return false;
         if (consumeRequiredItem) inventory.RemoveItem(requiredItemId);
-        TaskListManager.Instance?.CompleteTask(taskId);
+        TaskListManager.Instance?.TurnInTask(taskId, player);
         questCompleted = true;
         return true;
     }
@@ -196,8 +204,16 @@ public sealed class QuestOfferDialogue : MonoBehaviour
         if (activeOffer == this) Close();
     }
 
-    private void ResolveUi()
+    private void ResolveUi(int playerSlot = 0)
     {
+        var desiredPanel = DialogueUiRegistry.ResolvePanel(playerSlot == 0 ? 1 : playerSlot);
+        if (desiredPanel != dialoguePanel)
+        {
+            dialoguePanel = desiredPanel;
+            dialogueText = null;
+            primaryButton = null;
+            secondaryButton = null;
+        }
         if (dialoguePanel == null)
             foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsInactive.Include))
             {

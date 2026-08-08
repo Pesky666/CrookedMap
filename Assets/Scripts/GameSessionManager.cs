@@ -66,6 +66,10 @@ public sealed class GameSessionManager : MonoBehaviour
         if (uiAudioSource == null) uiAudioSource = gameObject.AddComponent<AudioSource>();
         uiAudioSource.playOnAwake = false;
         uiAudioSource.spatialBlend = 0f;
+        UiTypographyPolicy.ApplyAll();
+        // These authored roots may be saved active while they are being laid out.
+        // Hide them before any UI frame can render; Start repeats this after scene setup.
+        DialogueUiRegistry.HideAll();
     }
 
     private void OnDestroy()
@@ -106,6 +110,7 @@ public sealed class GameSessionManager : MonoBehaviour
         foreach (var player in players) player.PrepareForTitleScreen();
         GetCanvasQuestManager()?.PrepareForTitleScreen();
         HideQuestUiRoots();
+        DialogueUiRegistry.HideAll();
         IrisClosureOverlay.Instance?.Hide();
 
         ValidatePlayerIdentities();

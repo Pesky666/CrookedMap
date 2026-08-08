@@ -202,13 +202,19 @@ public sealed class ArmWrestleOpponent : MonoBehaviour
         var previous = GUI.matrix;
         var previousColor = GUI.color;
         var previousAlignment = GUI.skin.label.alignment;
+        var previousFont = GUI.skin.label.font;
+        var previousFontSize = GUI.skin.label.fontSize;
         GUI.matrix = Matrix4x4.TRS(new Vector3(pixels.x + (pixels.width - width * scale) * .5f, pixels.y + (pixels.height - 180f * scale) * .5f), Quaternion.identity, new Vector3(scale, scale, 1));
         GUI.skin.label.alignment = TextAnchor.MiddleCenter;
+        GUI.skin.label.font = TMP_Settings.defaultFontAsset != null ? TMP_Settings.defaultFontAsset.sourceFontFile : previousFont;
+        GUI.skin.label.fontSize = Mathf.RoundToInt(UiTypographyPolicy.ButtonSize);
         DrawPowerBar(new Rect(12, 28, 18, 112), playerPower, "YOU");
         DrawPowerBar(new Rect(width - 30, 28, 18, 112), opponentPower, name.ToUpperInvariant());
         GUI.matrix = previous;
         GUI.color = previousColor;
         GUI.skin.label.alignment = previousAlignment;
+        GUI.skin.label.font = previousFont;
+        GUI.skin.label.fontSize = previousFontSize;
     }
 
     private static void DrawPowerBar(Rect rect, float power, string label)
@@ -241,6 +247,13 @@ public sealed class ArmWrestleOpponent : MonoBehaviour
 
     private void ResolveDialogueUi()
     {
+        var desiredPanel = DialogueUiRegistry.ResolvePanel(challenger != null ? challenger.PlayerSlot : 1);
+        if (desiredPanel != dialoguePanel)
+        {
+            dialoguePanel = desiredPanel;
+            dialogueText = null;
+            sureButton = null;
+        }
         if (dialoguePanel == null)
             foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsInactive.Include))
             {

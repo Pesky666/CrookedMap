@@ -39,7 +39,7 @@ public sealed class QuestItemPickup : MonoBehaviour
         var player = other.GetComponent<PlayerController>() ?? other.GetComponentInParent<PlayerController>();
         player?.PlayOneShot(pickupClip, 0.7f);
         if (!string.IsNullOrWhiteSpace(completesTaskId))
-            TaskListManager.Instance?.CompleteTask(completesTaskId);
+            TaskListManager.Instance?.CompleteTask(completesTaskId, player);
         gameObject.SetActive(false);
     }
 }

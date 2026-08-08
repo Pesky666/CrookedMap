@@ -58,6 +58,9 @@ public sealed class PlayerController : MonoBehaviour
     private bool swordStartFlipX;
     private readonly Image[] heartImages = new Image[3];
     private readonly Sprite[] fullHeartSprites = new Sprite[3];
+    private readonly Dictionary<Graphic, Coroutine> hudFeedbackRoutines = new();
+    private readonly Dictionary<Graphic, Vector3> hudBaseScales = new();
+    private readonly Dictionary<Graphic, Color> hudBaseColors = new();
     private Sprite heartEmptySprite;
     private TMP_Text goldText;
     private AudioClip coinPickupClip;
@@ -122,7 +125,9 @@ public sealed class PlayerController : MonoBehaviour
         //walkA = Resources.Load<Sprite>("Sprites/Player_walk_1");
         //walkB = Resources.Load<Sprite>("Sprites/Player_walk_2");
         swordGoneSprite = Resources.Load<Sprite>("Sprites/SwordGone");
-        fishingPromptSprite = Resources.Load<Sprite>("Sprites/Fish");
+        fishingPromptSprite = Resources.Load<Sprite>("Sprites/Fish") ??
+                              Resources.Load<Sprite>("QuestIcons/TROUT") ??
+                              Resources.Load<Sprite>("Sprites/fishingFloat");
         bodyRenderer = GetComponent<SpriteRenderer>();
         bodyRenderer.sprite = idleSprite;
         bodyRenderer.color = Paper;
@@ -451,7 +456,7 @@ public sealed class PlayerController : MonoBehaviour
         PlayOneShot(damageClip, .7f);
         StartCoroutine(FlashDamage());
         for (var heartIndex = currentHealth; heartIndex < previousHealth && heartIndex < heartImages.Length; heartIndex++)
-            if (heartImages[heartIndex] != null) StartCoroutine(PulseHeart(heartImages[heartIndex].rectTransform));
+            TriggerHudFeedback(heartImages[heartIndex], new Color(1f, .2f, .2f, 1f));
         invulnerableUntil = Time.time + contactInvulnerability;
         if (currentHealth > 0) return;
         Die();
@@ -470,13 +475,42 @@ public sealed class PlayerController : MonoBehaviour
         }
     }
 
-    private static IEnumerator PulseHeart(RectTransform heart)
+    private void TriggerHudFeedback(Graphic graphic, Color flashColor)
     {
-        if (heart == null) yield break;
-        var originalScale = heart.localScale;
-        heart.localScale = originalScale * 1.35f;
-        yield return new WaitForSecondsRealtime(.12f);
-        heart.localScale = originalScale;
+        if (graphic == null) return;
+        if (!hudBaseScales.TryGetValue(graphic, out var baseScale))
+        {
+            baseScale = graphic.rectTransform.localScale;
+            hudBaseScales[graphic] = baseScale;
+            hudBaseColors[graphic] = graphic.color;
+        }
+        if (hudFeedbackRoutines.TryGetValue(graphic, out var running) && running != null)
+            StopCoroutine(running);
+        graphic.rectTransform.localScale = baseScale;
+        graphic.color = hudBaseColors[graphic];
+        hudFeedbackRoutines[graphic] = StartCoroutine(FlashAndPulseHudValue(graphic, flashColor));
+    }
+
+    private IEnumerator FlashAndPulseHudValue(Graphic graphic, Color flashColor)
+    {
+        if (graphic == null) yield break;
+        var baseScale = hudBaseScales[graphic];
+        var baseColor = hudBaseColors[graphic];
+        const float duration = .24f;
+        for (var elapsed = 0f; elapsed < duration; elapsed += Time.unscaledDeltaTime)
+        {
+            if (graphic == null) yield break;
+            var progress = elapsed / duration;
+            var pulse = Mathf.Sin(progress * Mathf.PI);
+            var flash = Mathf.PingPong(progress * 4f, 1f);
+            graphic.rectTransform.localScale = baseScale * Mathf.Lerp(1f, 1.35f, pulse);
+            graphic.color = Color.Lerp(baseColor, flashColor, flash);
+            yield return null;
+        }
+        if (graphic == null) yield break;
+        graphic.rectTransform.localScale = baseScale;
+        graphic.color = baseColor;
+        hudFeedbackRoutines.Remove(graphic);
     }
 
     private void Die()
@@ -503,6 +537,7 @@ public sealed class PlayerController : MonoBehaviour
         var iris = IrisClosureOverlay.Instance;
         if (iris == null)
         {
+            ShowDeathRestartButton();
             deathRestartReady = true;
             yield break;
         }
@@ -527,36 +562,16 @@ public sealed class PlayerController : MonoBehaviour
         {
             foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsInactive.Include))
             {
-                var candidate = FindChildRecursive(canvas.transform, "RestartButton");
+                var ui = FindChildRecursive(canvas.transform, "UI");
+                var candidate = FindChildRecursive(ui != null ? ui : canvas.transform, "RESTART_DEAD");
                 if (candidate == null) continue;
                 deathRestartButton = candidate.GetComponent<Button>();
                 if (deathRestartButton == null) continue;
-                // RestartButton is authored and already routed to the single shared
-                // GameSession restart action by EpisodeEndSequence. Do not add a
-                // second death listener: two scene reloads in one click break menu setup.
-                candidate.SetParent(canvas.transform, false);
+                deathRestartButton.onClick.AddListener(RestartAfterDeath);
                 break;
             }
         }
         if (deathRestartButton == null) return;
-        var rect = deathRestartButton.transform as RectTransform;
-        if (rect != null)
-        {
-            rect.anchorMin = new Vector2(.5f, .5f);
-            rect.anchorMax = new Vector2(.5f, .5f);
-            rect.anchoredPosition = new Vector2(0f, -70f);
-            // The authored end-card button is deliberately compact. Death restart is
-            // the only actionable UI on this viewport, so present a comfortably sized
-            // target without changing that authored end-card layout in the scene.
-            rect.sizeDelta = new Vector2(300f, 58f);
-        }
-        var restartLabel = deathRestartButton.GetComponentInChildren<TMP_Text>(true);
-        if (restartLabel != null)
-        {
-            restartLabel.color = Color.black;
-            restartLabel.fontSize = 30f;
-            restartLabel.enableAutoSizing = false;
-        }
         deathRestartButton.gameObject.SetActive(true);
     }
 
@@ -572,6 +587,7 @@ public sealed class PlayerController : MonoBehaviour
         if (amount <= 0) return;
         gold += amount;
         RefreshGold();
+        TriggerHudFeedback(goldText, new Color(1f, .8f, .1f, 1f));
     }
 
     public bool SpendGold(int amount)
@@ -580,6 +596,7 @@ public sealed class PlayerController : MonoBehaviour
         if (gold < amount) return false;
         gold -= amount;
         RefreshGold();
+        TriggerHudFeedback(goldText, new Color(1f, .8f, .1f, 1f));
         return true;
     }
 
@@ -741,7 +758,7 @@ public sealed class PlayerController : MonoBehaviour
         if (goldText != null) goldText.text = gold.ToString();
     }
 
-    private void PlayCoinPickupSound()
+    public void PlayCoinPickupSound()
     {
         coinPickupClip ??= Resources.Load<AudioClip>("SFX/CoinPickup");
         PlayOneShot(coinPickupClip);

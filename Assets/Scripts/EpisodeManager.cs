@@ -60,7 +60,8 @@ public sealed class EpisodeManager : MonoBehaviour
         {
             if (stage.consumeRequiredItem) inventory.RemoveItem(stage.requiredItemId);
             if (!string.IsNullOrWhiteSpace(stage.advanceAfterTaskId))
-                TaskListManager.Instance?.CompleteTask(stage.advanceAfterTaskId);
+                TaskListManager.Instance?.TurnInTask(stage.advanceAfterTaskId,
+                    inventory != null ? inventory.GetComponent<PlayerController>() : null);
         }
 
         // A task is shared world state. Every NPC sequence that watches the same
@@ -111,7 +112,10 @@ public sealed class EpisodeManager : MonoBehaviour
         var title = string.IsNullOrWhiteSpace(stage.unlockTaskTitle)
             ? stage.unlockTaskId
             : stage.unlockTaskTitle;
-        TaskListManager.Instance.UnlockTask(stage.unlockTaskId, title, Mathf.Max(1, stage.unlockTaskTarget));
+        TaskListManager.Instance.UnlockTask(stage.unlockTaskId, title, Mathf.Max(1, stage.unlockTaskTarget),
+            reward: stage.rewardKind, goldReward: stage.goldReward, rewardItemId: stage.rewardItemId,
+            rewardItemName: stage.rewardItemName, rewardItemDescription: stage.rewardItemDescription,
+            rewardItemIcon: stage.rewardItemIcon);
     }
 
     private bool TryFindSequence(
