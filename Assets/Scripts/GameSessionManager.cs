@@ -51,7 +51,6 @@ public sealed class GameSessionManager : MonoBehaviour
             // buttons never receive their OnClick bindings.
             if (gameObject.scene == SceneManager.GetActiveScene())
             {
-                Debug.Log("RUN TRACE: active-scene session replaced stale persistent session.", this);
                 Destroy(Instance.gameObject);
                 Instance = this;
             }
@@ -206,8 +205,6 @@ public sealed class GameSessionManager : MonoBehaviour
 
     private void StartGame(int count, PlayerCharacter onePlayerCharacter)
     {
-        Debug.Log($"RUN TRACE: StartGame entered for {onePlayerCharacter}, count={count}.", this);
-        Debug.Log($"QUEST TRACE: title selected {onePlayerCharacter}, player count {count}.", this);
         // QUESTS is authored active in some working scenes. Explicitly reset the
         // Canvas-owned manager before any player can trigger gameplay UI.
         GetCanvasQuestManager()?.PrepareForTitleScreen();
@@ -244,7 +241,6 @@ public sealed class GameSessionManager : MonoBehaviour
         // Selection has succeeded at this point. Remove the title immediately so
         // it cannot remain above the transition and make the run appear unstarted.
         if (titleScreen != null) titleScreen.SetActive(false);
-        Debug.Log($"RUN TRACE: players configured; title active={titleScreen != null && titleScreen.activeSelf}; iris={(IrisClosureOverlay.Instance != null ? "FOUND" : "NULL")}.", this);
         StartCoroutine(OpenRunThroughIris(count == 1
             ? (onePlayerCharacter == PlayerCharacter.Bronch ? bronch : pip)
             : bronch));
@@ -252,7 +248,6 @@ public sealed class GameSessionManager : MonoBehaviour
 
     private IEnumerator OpenRunThroughIris(PlayerController focusPlayer)
     {
-        Debug.Log($"RUN TRACE: iris transition started for {focusPlayer.name}, slot={focusPlayer.PlayerSlot}.", this);
         var iris = IrisClosureOverlay.Instance;
         if (iris == null)
         {
@@ -284,7 +279,6 @@ public sealed class GameSessionManager : MonoBehaviour
         iris.Hide();
         foreach (var player in players)
             if (player != null && player.IsPlaying) player.SetInputLocked(false);
-        Debug.Log("RUN TRACE: iris transition complete; active players unlocked.", this);
     }
 
     private bool TryResolvePlayer(PlayerCharacter identity, out PlayerController result)
@@ -373,9 +367,7 @@ public sealed class GameSessionManager : MonoBehaviour
             var quests = FindChildRecursive(canvas.transform, "QUESTS");
             if (quests != null)
             {
-                Debug.Log($"QUEST TRACE: Canvas '{canvas.name}' QUESTS active before hide={quests.gameObject.activeSelf}.", canvas);
                 quests.gameObject.SetActive(false);
-                Debug.Log($"QUEST TRACE: Canvas '{canvas.name}' QUESTS active after hide={quests.gameObject.activeSelf}.", canvas);
             }
             var popup = FindChildRecursive(canvas.transform, "QuestComplete Popup");
             if (popup != null) popup.gameObject.SetActive(false);

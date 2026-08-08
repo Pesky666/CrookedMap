@@ -28,13 +28,11 @@ available at runtime.
   - [ItemAttractionBehaviour](#itemattractionbehaviour)
   - [QuestItemPickup](#questitempickup)
   - [DropOnDeath](#dropondeath)
-  - [QuestOfferDialogue](#questofferdialogue)
   - [FishingSpot](#fishingspot)
   - [PauseMenuController and AudioVolumePanel](#pausemenucontroller-and-audiovolumepanel)
   - [ArmWrestleOpponent](#armwrestleopponent)
   - [NPCDialogue](#npcdialogue)
   - [TaskListManager](#tasklistmanager)
-  - [EpisodeDefinition and EpisodeManager](#episodedefinition-and-episodemanager)
   - [GameSessionManager](#gamesessionmanager)
   - [PlayerLocationVolume and multiplayer cameras](#playerlocationvolume-and-multiplayer-cameras)
   - [LocationEntrance, LocationPortal, and LocationTransitionService](#locationentrance-locationportal-and-locationtransitionservice)
@@ -87,16 +85,16 @@ This checkpoint contains the playable movement/combat loop, health and death, en
 | Action | Player 1 keyboard | Player 2 keyboard | Each gamepad |
 | --- | --- | --- | --- |
 | Move | WASD | Arrow keys | Left stick or D-pad |
-| Prepare/attack/dialogue | E | 0 | South button |
-| Fish: cast / catch | E | 0 | South button |
-| Toggle MIGHTY QUESTS | R (or Tab) | Right Shift (or `/`) | West button |
-| Toggle own inventory | I | O | North button |
-| Back / close own inventory | Q | Right Ctrl | East button |
+| Prepare/attack/dialogue | E | Right Shift | South button |
+| Fish: cast / catch | E | Right Shift | South button |
+| Toggle MIGHTY QUESTS | Tab | Backspace | West button |
+| Toggle own inventory | R | Enter | North button |
+| Back / close own inventory | Q | `/` | East button |
 | Dialogue yes/no selection | `[` / `]` | `,` / `.` | D-pad left / right |
 | Toggle / close Options | Escape (global) | Escape (global) | Start button |
 | Previous inventory item | `[` | `,` | D-pad left or left shoulder |
 | Next inventory item | `]` | `.` | D-pad right or right shoulder |
-| Restart after death | Attack, after one second | Attack, after one second | South button |
+| Restart after death / ending | Delete | Delete | South button |
 
 All Unity UI `Button` clicks use `Assets/Resources/SFX/ButtonBeep.wav` through the
 shared Game Session audio source, including title, options, dialogue, and arm-wrestle
@@ -106,12 +104,12 @@ Movement stops while preparing an attack, attacking, recovering, viewing the tas
 holding a conversation, or viewing the inventory.
 
 While a normal NPC conversation, quest offer, purchase offer, or location dialogue is
-open, the owning Player's **Back** control closes it (Q for Player 1, Right Ctrl for
+open, the owning Player's **Back** control closes it (Q for Player 1, `/` for
 Player 2). Escape remains reserved exclusively for the Options screen.
 
 The authored Pause screen freezes the game. Its control reference is also visible while
-paused: **Bronch** uses WASD / E / I / Q; **Pip** uses arrows / 0 / O /
-Right Ctrl. Escape is the shared keyboard key for Options; both use left stick or
+paused: **Bronch** uses WASD / E / R / Q / Tab; **Pip** uses arrows / Right Shift /
+Enter / `/` / Backspace. Escape is the shared keyboard key for Options; both use left stick or
 D-pad / South / North / Start on a
 gamepad.
 
@@ -208,9 +206,9 @@ Owns player movement, facing, attack timing, health, contact damage, death, rest
 
 Keep `Dialogue` as the authored one-player panel. In the same Canvas, author matching
 `Dialogue_P1` and `Dialogue_P2` roots, each with its own `Dialogue Text` TMP child and `BUTTON`.
-Run **Tools > Crooked Map > Connect Authored Split Dialogue** once and save. The resolver trims
-accidental trailing whitespace from these authored root names. The tool adds only
-Canvas presentation components to those authored roots; it does not create dialogue artwork.
+Assign the `SplitDialoguePresentation` component to the authored split roots in the
+Inspector. The resolver trims accidental trailing whitespace from these authored root
+names; it never creates dialogue artwork or UI roots at runtime.
 
 In two-player play, `DialogueUiRegistry` selects the panel belonging to the player who opened
 the conversation. Each panel renders through that player's camera and therefore fills only that
@@ -224,7 +222,7 @@ one-player `Dialogue` panel's authored height and font settings are not changed.
 MIGHTY QUESTS no longer opens automatically when a task is added. Instead, the authored
 `QuestComplete Popup` displays for three seconds: its authored `QuestMessage` TMP child is set to
 `NEW QUEST` on unlock and `QUEST COMPLETE` on completion. The popup artwork should include the
-static control hint `QUEST ADDED [R / TAB]`; players open MIGHTY QUESTS themselves using their
+static control hint `QUEST ADDED [TAB]`; players open MIGHTY QUESTS themselves using their
 Quest control. MIGHTY QUESTS retains its authored three-card layout. In split-screen only, its TMP labels use
 opaque-black Title 32 / Body 16 policy sizing so quest names, descriptions, and undiscovered
 cards remain readable within the player viewport; one-player quest typography remains authored
@@ -257,9 +255,9 @@ them, `PlayerController.Teleport` moves them to the marker (clearing velocity sa
 iris opens again. It works per player and uses the relevant player camera in split-screen.
 The short per-player retrigger delay prevents immediately re-entering the same warp.
 
-For the existing `WarpTree`, select **Tools > Crooked Map > Connect Authored Warp Trees** once,
-then save the scene. The menu adds this component only to authored objects named `WarpTree` that
-already contain a Collider2D; no trigger, destination, or visual is created at runtime.
+For an authored `WarpTree`, add `IrisWarpTrigger` in the Inspector and assign its
+`WarpToHere` child as the destination (or leave Destination blank to use that child
+automatically). No trigger, destination, or visual is created at runtime.
 
 <a id="enemybehaviour"></a>
 ### EnemyBehaviour
@@ -320,8 +318,9 @@ Owns the player's collected quest items, current selection, and inventory overla
 - `HasItem`, `AddItem`, and `RemoveItem` provide the inventory API.
 - Every Player owns a separate `InventoryManager`; pickups are added to the inventory
   on the Player collider that collected them, and NPC handoffs inspect that same Player.
-- The inventory is hidden during play and toggled with I or gamepad north.
-- Opening it locks movement/combat for its owner only. The same toggle, Q / Right Ctrl, or
+- The inventory is hidden during play and toggled with R for Player 1, Enter for
+  Player 2, or that Player's gamepad north button.
+- Opening it locks movement/combat for its owner only. The same toggle, Q / `/`, or
   gamepad east closes it; the other Player remains controllable.
 - Its full-screen 320x180 virtual layout is inspired by *Minit*: black background,
   a possessive player heading (for example, `BRAMBLE'S ITEMS`), a centered horizontal
@@ -476,33 +475,9 @@ or other scene objects, never children of the enemy that is destroyed. They acti
 the enemy position plus **Drop Offset**. This is generic: Crown, key, food, and other
 pickups all use the same component.
 
-<a id="questofferdialogue"></a>
-### QuestOfferDialogue
-
-`QuestOfferDialogue` is the reusable normal-Dialogue-panel yes/no quest offer. Add it to
-an NPC (alongside `NPCDialogue` if desired; this component takes interaction priority).
-It requires the usual NPC physics: a non-trigger `BoxCollider2D` and a kinematic,
-zero-gravity `Rigidbody2D`, which it enforces at runtime.
-On contact it displays **Prompt** with authored **Yes Label** and **No Label** buttons.
-Accepting unlocks **Task Id** / **Task Title** / **Task Target**, then shows **Accepted
-Dialogue**. Subsequent talks show **Reminder Dialogue** until the Player has **Required
-Item Id**. The item is optionally consumed, the task completes, and **Completed Dialogue**
-shows. It has no episode-specific branches and supports either player through the same
-Dialogue UI.
-
-Each quest can grant exactly one completion reward. Set **Reward Kind** to **Gold** and
-enter **Gold Reward**, or choose **Item** and fill in the reward item's stable ID, display
-name, description, and optional icon. The player who completes the quest receives the
-reward; shared quest state prevents a second payout. Episode dialogue stages expose the
-same reward fields.
-
-The normal Action button chooses Yes while the offer is open; the ordinary UI buttons
-remain available for mouse/touch. The `CONTINUE` button or Action closes result lines.
-Quest offers retry while a Player remains in contact after title selection, then require
-that Player to separate before the same offer can open again. The shared Dialogue panel
-may use either a child named `BUTTON` or any authored child `Button` (the current scene's
-`AdvanceButton`), so NPC quest offers do not need an `NPCDialogue` component as well.
-Its completed hand-in acknowledgement is one-shot; later bumps leave the NPC silent.
+Quest conversations, acceptance, hand-in, and rewards are all authored on the single
+`NPCDialogue` component. See [NPCDialogue](#npcdialogue) for complete field descriptions
+and automatic, accept/refuse, gold-reward, and item-reward examples.
 
 <a id="fishingspot"></a>
 ### FishingSpot
@@ -605,7 +580,7 @@ Reusable NPC mini-game component for a one-coin arm-wrestle gamble.
   `NPCDialogue` on that object.
 - Bumping the NPC reuses the normal `Dialogue` panel for its choice. Its authored button
   becomes `SURE!`, and a matching temporary `NOT A CHANCE` button is created beside it;
-  attack (`E` for Player 1, `0` for Player 2, or gamepad south) and Q/Right Ctrl/gamepad east remain equivalent
+  attack (`E` for Player 1, Right Shift for Player 2, or gamepad south) and Q/`/`/gamepad east remain equivalent
   keyboard/controller shortcuts.
 - During a five-second round, both power bars begin empty. Mash attack to fill the Player
   bar on the left before the opponent fills the right bar. The winner receives one coin;
@@ -628,6 +603,7 @@ Reusable NPC mini-game component for a one-coin arm-wrestle gamble.
 ### NPCDialogue
 
 Owns collision-based NPC interaction and dialogue presentation.
+It is also the only quest-giver script: do not add a separate quest-offer component.
 
 - NPC and Player speaker names come from their current GameObject names.
 - Display format is `GameObjectName: dialogue`.
@@ -652,6 +628,122 @@ Owns collision-based NPC interaction and dialogue presentation.
 - An Inspector Quest can unlock a task, require an inventory item, consume it automatically, and switch to completed dialogue. Its completion acknowledgement is one-shot by default, so a finished quest NPC becomes silent after that line; enable `Repeat Completed Dialogue` when an NPC should keep repeating their post-quest response.
 - When `Unlocks Task` is enabled, the Inspector Quest takes priority over an Episode asset for that NPC.
 
+#### Conversation authoring
+
+Use **Conversation** for the opening exchange and **Completed Conversation** for the
+post-hand-in exchange. Each entry has a **Speaker** (`Npc` or `Player`), default **Text**,
+and optional **Bronch Text** / **Pip Text** overrides. Empty lists fall back to the
+single-line **Dialogue** and **Completed Dialogue** fields.
+
+Example opening conversation:
+
+```text
+Conversation [0]
+  Speaker: Npc
+  Text: I HAVE MISPLACED MY OFFICIAL RAKE.
+
+Conversation [1]
+  Speaker: Player
+  Text: I WILL LOOK FOR IT.
+  Bronch Text: DOES IT HAVE A NAME?
+  Pip Text: WHAT DOES AN OFFICIAL RAKE LOOK LIKE?
+
+Conversation [2]
+  Speaker: Npc
+  Text: LIKE A RAKE, BUT OFFICIAL.
+```
+
+The speaker name is taken from the NPC or active Player GameObject. The quest does not
+unlock in the middle of this exchange. It unlocks after the final line (or after the
+player accepts), and `NEW QUEST` plus `Warp` wait until the Dialogue panel has closed.
+
+#### Quest fields and acceptance
+
+Enable **Unlocks Task** to use the Inspector quest fields. Configure the stable task ID,
+title, description, icon key, and target. **Advance After Task Id** is normally the same
+as **Task Id** for a self-contained quest.
+
+- **Require Acceptance** disabled: advancing past the last opening line automatically
+  unlocks the quest.
+- **Require Acceptance** enabled: the last opening line is followed by **Accept Label**
+  and **Refuse Label** buttons. Action chooses Accept; mouse/touch can choose either.
+- Accept shows **Accepted Dialogue**, closes on `CONTINUE`, then shows the deferred quest
+  popup. Refusal shows **Refused Dialogue** and does not unlock the quest; bumping the NPC
+  again offers it again.
+- After acceptance, **Reminder Dialogue** is used until the hand-in requirement is met.
+
+Example accept/refuse configuration:
+
+```text
+Unlocks Task: enabled
+Task Id: RAT_KING
+Task Title: CLAIM THE RAT KING'S CROWN
+Task Description: BRING VETCH THE RAT KING'S CROWN.
+Task Icon Key: RatCrown
+Task Target: 1
+Advance After Task Id: RAT_KING
+
+Require Acceptance: enabled
+Accept Label: YES
+Refuse Label: I SEE NO RATS
+Accepted Dialogue: KILL THE RAT KING. BRING ME HIS CROWN.
+Refused Dialogue: VERY WELL.
+Reminder Dialogue: BRING ME THE RAT KING'S CROWN.
+```
+
+#### Hand-in and quest completion
+
+Set **Required Item Id** when the quest must be returned to its giver. On a later bump,
+`NPCDialogue` checks the active Player's own inventory. **Consume Required Item** removes
+one item during hand-in. Finding an objective may mark it `OBJECTIVE COMPLETE`, but the
+quest card retains its normal icon until this NPC hand-in. Turn-in then:
+
+1. changes the quest card to `QuestIcons/QuestComplete.png`;
+2. shows the existing `QUEST COMPLETE` popup;
+3. grants the configured reward exactly once;
+4. plays `CoinPickup` through the quest UI audio source; and
+5. displays **Completed Conversation** or **Completed Dialogue**.
+
+#### Gold reward example
+
+This automatically unlocks after its final opening line, requires a returned Rake, and
+pays the Player who returns it:
+
+```text
+Unlocks Task: enabled
+Task Id: FIND_RAKE
+Task Title: FIND THE RAKE
+Task Description: FIND AND RETURN DOOFUS'S RAKE.
+Task Icon Key: Rake
+Task Target: 1
+Advance After Task Id: FIND_RAKE
+Required Item Id: RAKE
+Consume Required Item: enabled
+Require Acceptance: disabled
+
+Reward Kind: Gold
+Gold Reward: 5
+```
+
+The receiving Player's `CoinCount` updates, flashes, and pulses. The authored CoinCount
+font size is never changed by the runtime typography policy.
+
+#### Item reward example
+
+This uses the same dialogue, acceptance, popup, and payoff-SFX flow but places an item in
+the completing Player's inventory:
+
+```text
+Reward Kind: Item
+Reward Item Id: RAT_RING
+Reward Item Name: RAT RING
+Reward Item Description: THE RATS SEEM TO LIKE IT.
+Reward Item Icon: RatRing sprite
+```
+
+Reward item IDs are stable and case-insensitive. An existing matching inventory item is
+stacked. Leave **Reward Kind** as `None` for a quest with no material payoff.
+
 <a id="tasklistmanager"></a>
 ### TaskListManager
 
@@ -662,7 +754,7 @@ root. It hides `QUESTS` and `QuestComplete Popup` before the title screen, while
 active enough to receive the Player-owned quest input when those UI roots are inactive.
 Keep both authored roots (`QUESTS` and `QuestComplete Popup`) inactive in the saved scene.
 `TaskListManager` also hides both during boot as a safety net.
-`TaskListManager` lives on the authored active `Canvas` and has direct Inspector references to `QUESTS` and `QuestComplete Popup`. This is the primary route for UI intentionally inactive at startup—there is no runtime-created service or name-search dependency. Run **Tools > Crooked Map > Connect Authored Quest UI** once after creating or replacing either root, then save the scene. Both roots remain hidden until the player requests the log or a quest completes.
+`TaskListManager` lives on the authored active `Canvas` and has direct Inspector references to `QUESTS` and `QuestComplete Popup`. This is the primary route for UI intentionally inactive at startup—there is no runtime-created service or name-search dependency. After replacing either root, assign those references directly in the Canvas component Inspector. Both roots remain hidden until the player requests the log or a quest completes.
 
 Every title/restart setup explicitly addresses the authored Canvas `TaskListManager` and calls
 `PrepareForTitleScreen()`, which closes MIGHTY QUESTS and the completion popup regardless of
@@ -691,28 +783,24 @@ Arm-wrestle power-bar labels (`YOU` and the opponent name) are legacy IMGUI, not
 explicitly use the project PressStart source font and compact Button 8 size, then restore the
 global IMGUI skin after drawing so they follow the same typography policy.
 
-If a retired component has been removed from the project, run **Tools > Crooked Map > Remove Missing Scripts From Open Scene**, then save. It removes only missing-script slots from the current scene.
-resolved and activated by input or quest completion.
-
 - Uses the Canvas child `QUESTS`, with three authored `QUEST_LOCKED_TEMPLATE` cards.
   Their `QuestName` (TMP), `QuestIcon` (either `Image` or `RawImage`), and
   `QuestDescription` (TMP) are filled from left to right only for unlocked quests.
   Remaining cards are never changed, preserving authored copy such as `YET TO BE
   DISCOVERED`. No quest UI GameObjects are created at runtime.
-- The obsolete `QUEST_TEMPLATE` single-card layout and its arrows are hidden; it is
-  retained only as an authored source until you remove it. `Tools > Crooked Map >
-  Remove Legacy TaskList UI` permanently removes the old `TaskList` roots and marks
-  the open scene dirty for you to save.
+- The obsolete `QUEST_TEMPLATE` single-card layout and its arrows are not used by the
+  runtime. Remove those authored scene objects when they are no longer needed as visual
+  reference; MIGHTY QUESTS uses only its three `QUEST_LOCKED_TEMPLATE` cards.
 - Unlocking or completing a quest opens the authored scene root `QuestComplete Popup` for three
   real-time seconds, assigns its child `QuestIcon`, and changes its `QuestMessage` child to
   `NEW QUEST` or `QUEST COMPLETE` respectively. It does not open `QUESTS` automatically.
-  Either Player can toggle the shared screen: P1 uses `R`, P2 uses Right Shift, and a
+  Either Player can toggle the shared screen: P1 uses Tab, P2 uses Backspace, and a
   gamepad uses its West button. Hotkeys are polled through each Player's always-active
   `InventoryManager` (not the hidden UI), matching the proven inventory input path, so
   they remain available while `QUESTS` is inactive. These are separate from movement,
   inventory, action, back, and pause controls.
-- Quest offer components expose **Quest Description** and **Quest Icon Key**. Leave the
-  key blank to derive it from the stable Task Id.
+- `NPCDialogue` exposes **Quest Description** and **Quest Icon Key**. Leave the key
+  blank to derive it from the stable Task Id.
 
 #### Authoring quest icons once for both presentations
 
@@ -734,19 +822,9 @@ duplicate quest artwork beside the popup or template—keep the one source asset
 For input diagnosis, pressing a quest binding plays `SFX/ButtonBeep` and logs
 `QUEST INPUT` in the Console. The quest service then logs whether it opened the panel
 and how many quests are unlocked. `QUEST UNLOCKED` logs the title, description, and
-icon key supplied by the quest source. For the existing Vetch proof, run **Tools >
-Crooked Map > Configure Vetch Rat King Quest** in the open scene after adding
-`Resources/QuestIcons/RatKing.png`; it fills the title, description, and `RatKing` key.
-
-<a id="episodedefinition-and-episodemanager"></a>
-### EpisodeDefinition and EpisodeManager
-
-Provide data-driven, multi-stage episode progression through ScriptableObject assets under `Assets/Resources/Episodes`.
-
-Each Episode asset owns its `episodeId`, season number, episode number, display title,
-and NPC sequences. The title screen reads this metadata rather than hard-coding an
-episode. A new episode should be a new scene plus Episode asset using the same generic
-runtime components.
+icon key supplied by the quest source. Author Vetch's Rat King fields directly on the
+`NPCDialogue` component, using the `RatKing` icon key after adding
+`Resources/QuestIcons/RatKing.png`.
 
 <a id="gamesessionmanager"></a>
 ### GameSessionManager
@@ -781,9 +859,6 @@ closes/opens over the Pub run.
 - Players and the session composition root are scene-scoped. They never call
   `DontDestroyOnLoad`, so Bronch/Pip remain in the authored episode scene hierarchy
   and a newly loaded standalone episode receives a fresh session.
-- `Assets/Editor/TitleFlowProof.cs` is an executable Play Mode smoke test for this
-  contract. It verifies the real scene, authored Buttons, both one-player choices,
-  and two-player activation including physics/render/inventory state and slot assignment.
 - The one-player buttons directly choose the character and select its per-character
   dialogue variants. The two-player button assigns Bronch to Player 1 and Pip to
   Player 2.
@@ -894,9 +969,6 @@ the four room roots have not yet been positioned over their artwork. For each ro
 4. Put each `EXIT_*` across its doorway threshold.
 5. Enable the `BoxCollider2D` on that room's `LOCATION_*` and `EXIT_*` objects only
    after those positions are correct.
-
-`Assets/Editor/LocationSceneMarkupProof.cs` validates the saved Episode 1 hierarchy,
-component types, disabled authoring colliders, and every configured ID.
 
 With Scene-view Gizmos enabled, location authoring markers use a consistent legend:
 
@@ -1022,7 +1094,12 @@ not active. The scripts locate these objects by name, including inactive childre
 Select `NPC_1` and configure its `NPCDialogue` component:
 
 ```text
-Dialogue: FIND MY RAKE. IT HAS IMPORTANT LEAVES TO MOVE.
+Conversation [0]
+  Speaker: Npc
+  Text: FIND MY RAKE. IT HAS IMPORTANT LEAVES TO MOVE.
+Conversation [1]
+  Speaker: Player
+  Text: FINE. I WILL FIND YOUR RAKE.
 Completed Dialogue: MY RAKE! NOW I CAN RETURN TO DOING NOTHING.
 
 Unlocks Task: enabled
@@ -1032,6 +1109,10 @@ Unlock Task Target: 1
 Advance After Task Id: FIND_RAKE
 Required Item Id: RAKE
 Consume Required Item: enabled
+Require Acceptance: disabled
+
+Reward Kind: Gold
+Gold Reward: 5
 ```
 
 IDs are case-insensitive, but using uppercase consistently makes data easier to audit.
@@ -1054,10 +1135,14 @@ Completes Task Id: FIND_RAKE
 
 ### 3. Expected Flow
 
-1. Bump `NPC_1`; `FIND THE RAKE` is unlocked.
-2. Touch the Rake; it enters the inventory and completes the find task.
-3. Bump `NPC_1` again; the Rake is removed automatically.
-4. The NPC displays its completed dialogue.
+1. Bump `NPC_1` and advance through both lines.
+2. Dialogue closes; `Warp` plays and the `NEW QUEST` popup appears.
+3. Touch the Rake; it enters that Player's inventory and marks the objective complete.
+   The QUESTS card still uses the Rake icon because the quest has not been returned.
+4. Bump `NPC_1` again; the Rake is removed automatically and the quest is turned in.
+5. The QUESTS card changes to `QuestComplete`, the completion popup appears, five gold
+   is added, CoinCount flashes/pulses, and `CoinPickup` plays.
+6. The NPC displays its completed dialogue.
 
 The player does not need to open or select the Rake before handing it over.
 
@@ -1065,12 +1150,12 @@ The player does not need to open or select the Rake before handing it over.
 ## Example: Vetch, Rat King, and Crown
 
 Episode 1 now preconfigures `VETCH` and the inactive `RAT_CROWN` for this flow. Vetch's
-`QuestOfferDialogue` is authored as:
+`NPCDialogue` quest fields are authored as:
 
 ```text
-Prompt: NEED A QUEST?
-Yes Label: YES
-No Label: NO
+Require Acceptance: enabled
+Accept Label: YES
+Refuse Label: NO
 Accepted Dialogue: KILL THE RAT KING. BRING ME HIS CROWN.
 Reminder Dialogue: BRING ME THE RAT KING'S CROWN.
 Completed Dialogue: THE CROWN! DISGUSTING. PERFECT.
@@ -1100,7 +1185,9 @@ on killing the enemy, so the player must bring the Crown back.
 
 - Player GameObject: tag `Player`, dynamic `Rigidbody2D`, non-trigger `CircleCollider2D`.
 - Enemies: tag `Enemy`, collider and `Rigidbody2D`.
-- NPCs: non-trigger `BoxCollider2D`, kinematic `Rigidbody2D`.
+- NPCs: any authored non-trigger `Collider2D` with a kinematic `Rigidbody2D`. Most NPCs
+  use a `BoxCollider2D`; the inactive player can use their existing `CircleCollider2D`
+  when acting as a solo-player conversation NPC.
 - Quest pickups: trigger Collider2D; the Player Rigidbody2D drives trigger callbacks.
 
 <a id="relevant-files"></a>
@@ -1119,8 +1206,6 @@ on killing the enemy, so the player must bring the Crown back.
 - `Assets/Scripts/QuestItemPickup.cs`
 - `Assets/Scripts/NPCDialogue.cs`
 - `Assets/Scripts/TaskListManager.cs`
-- `Assets/Scripts/EpisodeDefinition.cs`
-- `Assets/Scripts/EpisodeManager.cs`
 - `Assets/Scripts/EpisodeEndSequence.cs`
 
 <a id="episode-ending-iris"></a>
@@ -1167,10 +1252,9 @@ system, or its own background actor without any code change.
 `IRIS` remains an authored UI marker; it can stay empty. The inverse-circle overlay is
 drawn by the component so no generated sprite, prefab, or scene object is required.
 
-In Unity, run **Tools > Crooked Map > Configure Episode 1 Rat Bride Ending** after the
-objects exist. It attaches the component to `EP01_RAT_BRIDE_ENDING`, fills every
-reference from the authored names, and marks the current scene dirty; it deliberately
-does not save or replace the scene for you.
+Add `EpisodeEndSequence` to the authored ending root and assign its references in the
+Inspector. The component validates missing required references with a targeted error;
+it does not create or mutate scene content.
 
 <a id="asset-organization"></a>
 ## Asset organization
@@ -1179,7 +1263,9 @@ does not save or replace the scene for you.
   `Assets/Resources`; duplicate copies outside Resources are intentionally removed.
 - Enemy and NPC prefab sprites come from `Assets/SourceArt/Cast.svg`.
 - Scene-specific pickup artwork, currently the Rake, lives under `Assets/Sprites`.
-- Episode data lives under `Assets/Resources/Episodes`.
+- Episodes are stand-alone scenes. Their title artwork, locations, NPC conversations,
+  quests, and ending data are authored directly in that scene through reusable runtime
+  components; there is no global episode asset or automatic scene bootstrap.
 - The project contains only the authored `Episode 1` scene; unused URP scene-template
   assets and the unused UI Toolkit theme are removed.
 - Prefabs and episode assets are now authored directly. The obsolete automatic editor

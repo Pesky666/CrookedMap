@@ -2,11 +2,59 @@ using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
 using UnityEngine.UI;
+using UnityEngine.Events;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
 
-[RequireComponent(typeof(BoxCollider2D), typeof(Rigidbody2D))]
+[System.Serializable]
+public sealed class DialogueLine
+{
+    public enum Speaker
+    {
+        Npc,
+        Player
+    }
+
+    public Speaker speaker = Speaker.Npc;
+    [TextArea(2, 5)] public string text;
+    [Tooltip("Optional line used when Bronch is the active player.")]
+    [TextArea(2, 5)] public string bronchText;
+    [Tooltip("Optional line used when Pip is the active player.")]
+    [TextArea(2, 5)] public string pipText;
+
+    public string ResolveText(PlayerCharacter character)
+    {
+        var variant = character == PlayerCharacter.Bronch ? bronchText : pipText;
+        return string.IsNullOrWhiteSpace(variant) ? text : variant;
+    }
+}
+
+/// <summary>Runtime quest configuration supplied by an episode data file.</summary>
+public sealed class NpcEpisodeQuestConfig
+{
+    public string Id;
+    public string Title;
+    public string Description;
+    public string IconKey;
+    public int Target = 1;
+    public string RequiredItemId;
+    public bool ConsumeRequiredItem = true;
+    public bool RequireAcceptance;
+    public string AcceptLabel = "YES";
+    public string RefuseLabel = "NO";
+    public string AcceptedDialogue = "GOOD. GET TO IT.";
+    public string RefusedDialogue = "VERY WELL.";
+    public string ReminderDialogue = "I'M WAITING.";
+    public TaskListManager.RewardKind RewardKind;
+    public int GoldReward;
+    public string RewardItemId;
+    public string RewardItemName;
+    public string RewardItemDescription;
+    public Sprite RewardItemIcon;
+}
+
+[RequireComponent(typeof(Rigidbody2D))]
 public sealed class NPCDialogue : MonoBehaviour
 {
     [Header("Dialogue")]
@@ -15,9 +63,9 @@ public sealed class NPCDialogue : MonoBehaviour
     [SerializeField, TextArea(2, 4)]
     private string completedDialogue = "THANK YOU. I WILL TREASURE THIS UNTIL I LOSE IT AGAIN.";
     [Tooltip("Ordered lines for the default conversation. Leave empty to use Dialogue as a single NPC line.")]
-    [SerializeField] private List<EpisodeDefinition.ConversationLine> conversation = new();
+    [SerializeField] private List<DialogueLine> conversation = new();
     [Tooltip("Ordered lines after the Inspector Quest is finished. Leave empty to use Completed Dialogue.")]
-    [SerializeField] private List<EpisodeDefinition.ConversationLine> completedConversation = new();
+    [SerializeField] private List<DialogueLine> completedConversation = new();
 
     [Header("Inspector Quest (Overrides Episode)")]
     [SerializeField] private bool unlocksTask;
@@ -38,6 +86,14 @@ public sealed class NPCDialogue : MonoBehaviour
     [SerializeField] private bool consumeRequiredItem = true;
     [Tooltip("When disabled, the quest-completion acknowledgement is shown once, then this NPC is silent.")]
     [SerializeField] private bool repeatCompletedDialogue;
+    [Header("Quest Acceptance (Optional)")]
+    [Tooltip("After the opening conversation, ask the player to accept or refuse this quest.")]
+    [SerializeField] private bool requireAcceptance;
+    [SerializeField] private string acceptLabel = "YES";
+    [SerializeField] private string refuseLabel = "NO";
+    [SerializeField, TextArea(2, 3)] private string acceptedDialogue = "GOOD. GET TO IT.";
+    [SerializeField, TextArea(2, 3)] private string refusedDialogue = "VERY WELL.";
+    [SerializeField, TextArea(2, 3)] private string reminderDialogue = "I'M WAITING.";
     [Header("Inspector Quest Reward")]
     [SerializeField] private TaskListManager.RewardKind rewardKind;
     [SerializeField, Min(0)] private int goldReward;
@@ -46,8 +102,6 @@ public sealed class NPCDialogue : MonoBehaviour
     [SerializeField, TextArea(2, 3)] private string rewardItemDescription;
     [SerializeField] private Sprite rewardItemIcon;
 
-    [Header("Episode Asset (Optional)")]
-    [SerializeField] private string episodeNpcId;
     [Header("Optional Objective Progress")]
     [Tooltip("Progress this task when the player talks to this NPC. Leave blank for none.")]
     [SerializeField] private string progressTaskIdOnTalk;
@@ -60,13 +114,69 @@ public sealed class NPCDialogue : MonoBehaviour
 
     private bool inspectorQuestFinished;
     private bool completedDialogueShown;
-    private IReadOnlyList<EpisodeDefinition.ConversationLine> activeConversation;
+    private IReadOnlyList<DialogueLine> activeConversation;
     private int activeLineIndex;
     private GameObject currentPlayer;
     private PlayerController currentPlayerController;
     private bool conversationOpen;
     private Button advanceUiButton;
+    private Button refuseUiButton;
+    private UnityAction acceptAction;
+    private UnityAction refuseAction;
+    private bool questAccepted;
+    private bool choosingQuest;
+    private bool showChoiceAfterConversation;
+    private bool unlockAfterConversation;
     private int lastAdvanceFrame = -1;
+
+    /// <summary>
+    /// Makes episode JSON authoritative for this NPC. Called before Start by the
+    /// generic episode loader; scene Inspector text remains an emergency fallback.
+    /// </summary>
+    public void ApplyEpisodeContent(
+        IReadOnlyList<DialogueLine> defaultLines,
+        IReadOnlyList<DialogueLine> completionLines,
+        NpcEpisodeQuestConfig quest)
+    {
+        conversation = defaultLines != null ? new List<DialogueLine>(defaultLines) : new List<DialogueLine>();
+        completedConversation = completionLines != null
+            ? new List<DialogueLine>(completionLines)
+            : new List<DialogueLine>();
+
+        unlocksTask = quest != null;
+        if (quest == null)
+        {
+            taskId = string.Empty;
+            advanceAfterTaskId = string.Empty;
+            requiredItemId = string.Empty;
+            requireAcceptance = false;
+            rewardKind = TaskListManager.RewardKind.None;
+            goldReward = 0;
+            rewardItemId = string.Empty;
+            return;
+        }
+
+        taskId = quest.Id;
+        taskTitle = quest.Title;
+        taskDescription = quest.Description;
+        taskIconKey = quest.IconKey;
+        taskTarget = Mathf.Max(1, quest.Target);
+        advanceAfterTaskId = quest.Id;
+        requiredItemId = quest.RequiredItemId;
+        consumeRequiredItem = quest.ConsumeRequiredItem;
+        requireAcceptance = quest.RequireAcceptance;
+        acceptLabel = string.IsNullOrWhiteSpace(quest.AcceptLabel) ? "YES" : quest.AcceptLabel;
+        refuseLabel = string.IsNullOrWhiteSpace(quest.RefuseLabel) ? "NO" : quest.RefuseLabel;
+        acceptedDialogue = quest.AcceptedDialogue;
+        refusedDialogue = quest.RefusedDialogue;
+        reminderDialogue = quest.ReminderDialogue;
+        rewardKind = quest.RewardKind;
+        goldReward = quest.GoldReward;
+        rewardItemId = quest.RewardItemId;
+        rewardItemName = quest.RewardItemName;
+        rewardItemDescription = quest.RewardItemDescription;
+        rewardItemIcon = quest.RewardItemIcon;
+    }
 
     private void Awake()
     {
@@ -74,7 +184,11 @@ public sealed class NPCDialogue : MonoBehaviour
         body.bodyType = RigidbodyType2D.Kinematic;
         body.gravityScale = 0;
         body.freezeRotation = true;
-        GetComponent<BoxCollider2D>().isTrigger = false;
+        // NPCs can use any authored solid 2D collider. This lets the inactive
+        // player use their existing CircleCollider2D for solo-player dialogue,
+        // while ordinary NPCs may still use a BoxCollider2D.
+        foreach (var collider in GetComponents<Collider2D>())
+            collider.isTrigger = false;
         ResolveSceneUi();
         if (dialoguePanel != null) dialoguePanel.SetActive(false);
     }
@@ -95,6 +209,7 @@ public sealed class NPCDialogue : MonoBehaviour
             return;
         }
         if (!AdvancePressed()) return;
+        if (choosingQuest) { AcceptQuest(); return; }
         AdvanceConversation();
     }
 
@@ -109,6 +224,12 @@ public sealed class NPCDialogue : MonoBehaviour
             DisplayActiveLine();
             return;
         }
+        if (showChoiceAfterConversation)
+        {
+            ShowQuestChoice();
+            return;
+        }
+        if (unlockAfterConversation) UnlockInspectorQuest();
         CloseConversation();
     }
 
@@ -117,26 +238,21 @@ public sealed class NPCDialogue : MonoBehaviour
         if (!collision.gameObject.CompareTag("Player")) return;
         if (GetComponent<ArmWrestleOpponent>()?.ArmWrestles == true) return;
         if (GetComponent<TankardShuffleOpponent>()?.OffersTankardShuffle == true) return;
-        if (GetComponent<QuestOfferDialogue>()?.OffersQuest == true) return;
         if (GetComponent<ItemPurchaseRedeemDialogue>()?.IsActive == true) return;
         var playerController = collision.gameObject.GetComponent<PlayerController>();
         if (playerController == null || !playerController.IsPlaying) return;
         var playerInventory = collision.gameObject.GetComponent<InventoryManager>();
         ResolveSceneUi(playerController.PlayerSlot);
-        var npcId = string.IsNullOrWhiteSpace(episodeNpcId) ? gameObject.name : episodeNpcId;
         var usesInspectorQuest = unlocksTask;
-        var hasEpisode = !usesInspectorQuest && EpisodeManager.Instance != null && EpisodeManager.Instance.HasEpisode(npcId);
-        IReadOnlyList<EpisodeDefinition.ConversationLine> displayedConversation =
+        IReadOnlyList<DialogueLine> displayedConversation =
             SelectConversation(conversation, dialogue);
 
         if (usesInspectorQuest)
         {
-            TaskListManager.Instance?.UnlockTask(taskId, taskTitle, taskTarget, taskDescription, taskIconKey,
-                rewardKind, goldReward, rewardItemId, rewardItemName, rewardItemDescription, rewardItemIcon);
             var taskToComplete = string.IsNullOrWhiteSpace(advanceAfterTaskId) ? taskId : advanceAfterTaskId;
             var hasRequiredItem = !string.IsNullOrWhiteSpace(requiredItemId) &&
                 playerInventory != null && playerInventory.HasItem(requiredItemId);
-            if (!inspectorQuestFinished && hasRequiredItem)
+            if (questAccepted && !inspectorQuestFinished && hasRequiredItem)
             {
                 if (consumeRequiredItem) playerInventory.RemoveItem(requiredItemId);
                 TaskListManager.Instance?.TurnInTask(taskToComplete, playerController);
@@ -148,12 +264,14 @@ public sealed class NPCDialogue : MonoBehaviour
                 displayedConversation = SelectConversation(completedConversation, completedDialogue);
                 completedDialogueShown = true;
             }
-        }
-        else if (hasEpisode)
-        {
-            displayedConversation = EpisodeManager.Instance.TalkTo(npcId, dialogue, playerInventory);
+            else if (questAccepted)
+            {
+                displayedConversation = SelectConversation(null, reminderDialogue);
+            }
         }
         BeginConversation(displayedConversation, collision.gameObject, playerController);
+        showChoiceAfterConversation = usesInspectorQuest && !questAccepted && requireAcceptance;
+        unlockAfterConversation = usesInspectorQuest && !questAccepted && !requireAcceptance;
         if (!string.IsNullOrWhiteSpace(progressTaskIdOnTalk) && TaskListManager.Instance != null)
             TaskListManager.Instance.AddProgress(progressTaskIdOnTalk, progressAmountOnTalk, playerController);
     }
@@ -170,7 +288,7 @@ public sealed class NPCDialogue : MonoBehaviour
     }
 
     private void BeginConversation(
-        IReadOnlyList<EpisodeDefinition.ConversationLine> lines,
+        IReadOnlyList<DialogueLine> lines,
         GameObject player,
         PlayerController playerController)
     {
@@ -186,11 +304,70 @@ public sealed class NPCDialogue : MonoBehaviour
         DisplayActiveLine();
     }
 
+    private void ShowQuestChoice()
+    {
+        showChoiceAfterConversation = false;
+        choosingQuest = true;
+        activeConversation = null;
+        if (advanceUiButton == null) return;
+        advanceUiButton.onClick.RemoveListener(AdvanceConversation);
+        SetButtonLabel(advanceUiButton, acceptLabel);
+        acceptAction = AcceptQuest;
+        advanceUiButton.onClick.AddListener(acceptAction);
+        if (refuseUiButton == null)
+        {
+            refuseUiButton = Instantiate(advanceUiButton, advanceUiButton.transform.parent);
+            refuseUiButton.name = "Quest Refuse";
+            refuseUiButton.onClick.RemoveAllListeners();
+            if (refuseUiButton.transform is RectTransform rect) rect.anchoredPosition += new Vector2(150f, 0f);
+        }
+        SetButtonLabel(refuseUiButton, refuseLabel);
+        refuseAction = RefuseQuest;
+        refuseUiButton.onClick.AddListener(refuseAction);
+        refuseUiButton.gameObject.SetActive(true);
+    }
+
+    private void AcceptQuest()
+    {
+        if (!choosingQuest) return;
+        UiButtonBeep.Play();
+        questAccepted = true;
+        UnlockInspectorQuest();
+        ShowChoiceResult(acceptedDialogue);
+    }
+
+    private void RefuseQuest()
+    {
+        if (!choosingQuest) return;
+        UiButtonBeep.Play();
+        ShowChoiceResult(refusedDialogue);
+    }
+
+    private void ShowChoiceResult(string text)
+    {
+        choosingQuest = false;
+        RemoveChoiceListeners();
+        if (refuseUiButton != null) refuseUiButton.gameObject.SetActive(false);
+        activeConversation = SelectConversation(null, text);
+        activeLineIndex = 0;
+        SetButtonLabel(advanceUiButton, "CONTINUE");
+        advanceUiButton.onClick.AddListener(AdvanceConversation);
+        DisplayActiveLine();
+    }
+
+    private void UnlockInspectorQuest()
+    {
+        unlockAfterConversation = false;
+        questAccepted = true;
+        TaskListManager.Instance?.UnlockTask(taskId, taskTitle, taskTarget, taskDescription, taskIconKey,
+            rewardKind, goldReward, rewardItemId, rewardItemName, rewardItemDescription, rewardItemIcon);
+    }
+
     private void DisplayActiveLine()
     {
         if (dialogueText == null || activeConversation == null || activeLineIndex >= activeConversation.Count) return;
         var line = activeConversation[activeLineIndex];
-        var speaker = line.speaker == EpisodeDefinition.Speaker.Player && currentPlayer != null
+        var speaker = line.speaker == DialogueLine.Speaker.Player && currentPlayer != null
             ? currentPlayer.name
             : gameObject.name;
         var character = currentPlayerController != null
@@ -203,6 +380,16 @@ public sealed class NPCDialogue : MonoBehaviour
     {
         if (!conversationOpen && activeConversation == null) return;
         conversationOpen = false;
+        showChoiceAfterConversation = false;
+        unlockAfterConversation = false;
+        choosingQuest = false;
+        RemoveChoiceListeners();
+        if (refuseUiButton != null) refuseUiButton.gameObject.SetActive(false);
+        if (advanceUiButton != null)
+        {
+            advanceUiButton.onClick.RemoveListener(AdvanceConversation);
+            advanceUiButton.onClick.AddListener(AdvanceConversation);
+        }
         activeConversation = null;
         currentPlayer = null;
         var playerToUnlock = currentPlayerController;
@@ -212,19 +399,34 @@ public sealed class NPCDialogue : MonoBehaviour
         playerToUnlock?.SetInputLocked(false);
     }
 
-    private static IReadOnlyList<EpisodeDefinition.ConversationLine> SelectConversation(
-        List<EpisodeDefinition.ConversationLine> lines,
+    private static IReadOnlyList<DialogueLine> SelectConversation(
+        List<DialogueLine> lines,
         string fallback)
     {
         if (lines != null && lines.Count > 0) return lines;
         return new[]
         {
-            new EpisodeDefinition.ConversationLine
+            new DialogueLine
             {
-                speaker = EpisodeDefinition.Speaker.Npc,
+                speaker = DialogueLine.Speaker.Npc,
                 text = fallback
             }
         };
+    }
+
+    private void RemoveChoiceListeners()
+    {
+        if (advanceUiButton != null && acceptAction != null) advanceUiButton.onClick.RemoveListener(acceptAction);
+        if (refuseUiButton != null && refuseAction != null) refuseUiButton.onClick.RemoveListener(refuseAction);
+        acceptAction = null;
+        refuseAction = null;
+    }
+
+    private static void SetButtonLabel(Button button, string label)
+    {
+        if (button == null) return;
+        var text = button.GetComponentInChildren<TMP_Text>(true);
+        if (text != null) text.text = label;
     }
 
     private void ResolveSceneUi(int playerSlot = 0)

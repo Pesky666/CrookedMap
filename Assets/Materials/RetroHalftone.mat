@@ -27,10 +27,10 @@ Material:
     m_Floats:
     - _ColorLevels: 6.3
     - _DitherStrength: 0.691
-    - _HalftoneScale: 2.02
+    - _HalftoneScale: 1.26
     - _NoiseStrength: 0.0265
     - _RGBSplit: 0.89
-    - _ScanlineSpacing: 5.46
+    - _ScanlineSpacing: 2.93
     - _ScanlineStrength: 0.228
     - _VignetteStrength: 0.5
     m_Colors: []

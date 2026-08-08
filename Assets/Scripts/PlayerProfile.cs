@@ -50,7 +50,7 @@ public static class PlayerSlotInput
     {
 #if ENABLE_INPUT_SYSTEM
         var keyboard = Keyboard.current;
-        var key = keyboard != null && (slot == 1 ? keyboard.iKey.wasPressedThisFrame : keyboard.oKey.wasPressedThisFrame);
+        var key = keyboard != null && (slot == 1 ? keyboard.rKey.wasPressedThisFrame : keyboard.enterKey.wasPressedThisFrame);
         var gamepad = GetGamepad(slot);
         return key || (gamepad != null && gamepad.buttonNorth.wasPressedThisFrame);
 #else
@@ -64,7 +64,7 @@ public static class PlayerSlotInput
         var keyboard = Keyboard.current;
         var key = keyboard != null && (slot == 1
             ? keyboard.qKey.isPressed
-            : keyboard.rightCtrlKey.isPressed);
+            : keyboard.slashKey.isPressed);
         var gamepad = GetGamepad(slot);
         return key || (gamepad != null && gamepad.buttonEast.wasPressedThisFrame);
 #else
@@ -77,8 +77,8 @@ public static class PlayerSlotInput
 #if ENABLE_INPUT_SYSTEM
         var keyboard = Keyboard.current;
         var key = keyboard != null && (slot == 1
-            ? (keyboard.rKey.wasPressedThisFrame || keyboard.tabKey.wasPressedThisFrame)
-            : (keyboard.rightShiftKey.wasPressedThisFrame || keyboard.slashKey.wasPressedThisFrame));
+            ? keyboard.tabKey.wasPressedThisFrame
+            : keyboard.backspaceKey.wasPressedThisFrame);
         var gamepad = GetGamepad(slot);
         return key || (gamepad != null && gamepad.buttonWest.wasPressedThisFrame);
 #else
@@ -97,6 +97,18 @@ public static class PlayerSlotInput
         return key || (gamepad != null && gamepad.startButton.wasPressedThisFrame);
 #else
         return Input.GetKeyDown(KeyCode.Escape);
+#endif
+    }
+
+    public static bool RestartPressed(int slot)
+    {
+#if ENABLE_INPUT_SYSTEM
+        var keyboard = Keyboard.current;
+        var key = keyboard != null && keyboard.deleteKey.wasPressedThisFrame;
+        var gamepad = GetGamepad(slot);
+        return key || (gamepad != null && gamepad.buttonSouth.wasPressedThisFrame);
+#else
+        return Input.GetKeyDown(KeyCode.Delete);
 #endif
     }
 
@@ -158,7 +170,7 @@ public static class PlayerSlotInput
     {
 #if ENABLE_INPUT_SYSTEM
         var keyboard = Keyboard.current;
-        var keyboardControl = keyboard == null ? null : slot == 1 ? keyboard.eKey : keyboard.digit0Key;
+        var keyboardControl = keyboard == null ? null : slot == 1 ? keyboard.eKey : keyboard.rightShiftKey;
         var gamepad = GetGamepad(slot);
         return phase switch
         {

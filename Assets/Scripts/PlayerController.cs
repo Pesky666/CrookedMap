@@ -215,7 +215,7 @@ public sealed class PlayerController : MonoBehaviour
         {
             desiredMovement = Vector2.zero;
             bodyRenderer.sprite = idleSprite;
-            if (deathRestartReady && Time.time >= restartAllowedAt && ActionPressed()) RestartAfterDeath();
+            if (deathRestartReady && Time.time >= restartAllowedAt && PlayerSlotInput.RestartPressed(playerSlot)) RestartAfterDeath();
             return;
         }
 

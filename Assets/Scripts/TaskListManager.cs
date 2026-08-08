@@ -44,7 +44,7 @@ public sealed class TaskListManager : MonoBehaviour
     public static void ToggleFromPlayerInput()
     {
         if (Instance != null) Instance.ToggleQuestScreen();
-        else Debug.LogError("QUEST UI: TaskListManager is missing from Canvas. Run Tools > Crooked Map > Connect Authored Quest UI, then save.");
+        else Debug.LogError("QUEST UI: TaskListManager is missing from Canvas. Add it to the authored Canvas and assign QUESTS plus QuestComplete Popup in its Inspector.");
     }
 
     [Header("Authored MIGHTY QUESTS UI")]
@@ -80,7 +80,6 @@ public sealed class TaskListManager : MonoBehaviour
         if (questsPanel != null) questsPanel.SetActive(false);
         if (questCompletePopup != null) questCompletePopup.SetActive(false);
         SetPlayersLocked(false);
-        Debug.Log($"QUEST TRACE: TaskListManager title reset. panel={(questsPanel != null ? questsPanel.activeSelf.ToString() : "NULL")}, popup={(questCompletePopup != null ? questCompletePopup.activeSelf.ToString() : "NULL")}.", this);
     }
 
     /// <summary>Editor setup only: assigns the authored scene UI through Inspector-serialised fields.</summary>
@@ -99,7 +98,6 @@ public sealed class TaskListManager : MonoBehaviour
             // replace it rather than discarding the authoritative scene component.
             if (GetComponent<Canvas>() != null)
             {
-                Debug.Log("QUEST TRACE: Canvas TaskListManager replaced a stale runtime duplicate.", this);
                 Destroy(Instance);
                 Instance = this;
             }
@@ -373,7 +371,6 @@ public sealed class TaskListManager : MonoBehaviour
     private void OpenQuestScreen()
     {
         if (questsPanel == null) return;
-        Debug.Log($"QUEST TRACE: OpenQuestScreen requested. panel active before={questsPanel.activeSelf}.", this);
         PlayerController.ClearAllLocationBanners();
         listOpen = true;
         questsPanel.SetActive(true);

@@ -203,19 +203,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TaskListManager
   taskListPanel: {fileID: 0}
   taskListText: {fileID: 0}
---- !u!114 &621857814989016758
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3656336819838404813}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 958e2788b116bae4e82b0f2bbe884604, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EpisodeManager
-  episodes: []
 --- !u!114 &5177471206726909538
 MonoBehaviour:
   m_ObjectHideFlags: 0

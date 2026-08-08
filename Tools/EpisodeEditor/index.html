@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crooked Map Episode Editor</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">DUNGEONS &amp; FLAGONS</p>
+      <h1>Episode Workshop</h1>
+    </div>
+    <div class="toolbar">
+      <span id="saveState" class="save-state">Draft saved locally</span>
+      <button id="importButton" class="button secondary">Import</button>
+      <button id="exportButton" class="button secondary">Save a copy</button>
+      <button id="saveUnityButton" class="button primary">Save to Unity</button>
+      <input id="fileInput" type="file" accept="application/json,.json" hidden>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <button class="nav-item active" data-view="overview"><span>⌂</span> Overview</button>
+      <p class="nav-label">WORLD</p>
+      <button class="nav-item" data-view="locations"><span>◇</span> Locations <b data-count="locations"></b></button>
+      <button class="nav-item" data-view="characters"><span>♙</span> Characters <b data-count="characters"></b></button>
+      <button class="nav-item" data-view="items"><span>□</span> Items <b data-count="items"></b></button>
+      <p class="nav-label">STORY</p>
+      <button class="nav-item" data-view="dialogues"><span>“</span> Dialogue <b data-count="dialogues"></b></button>
+      <button class="nav-item" data-view="quests"><span>✦</span> Quests <b data-count="quests"></b></button>
+      <button class="nav-item" data-view="sequences"><span>▶</span> Sequences <b data-count="sequences"></b></button>
+      <p class="nav-label">GAMEPLAY</p>
+      <button class="nav-item" data-view="shops"><span>¤</span> Shops <b data-count="shops"></b></button>
+      <button class="nav-item" data-view="activities"><span>≈</span> Activities <b data-count="activities"></b></button>
+      <button class="nav-item" data-view="encounters"><span>⚔</span> Encounters <b data-count="encounters"></b></button>
+      <p class="nav-label">TOOLS</p>
+      <button class="nav-item" data-view="validation"><span>✓</span> Check episode <b id="issueBadge"></b></button>
+      <button class="nav-item" data-view="model"><span>＋</span> Content model</button>
+    </aside>
+
+    <main id="main" class="main"></main>
+  </div>
+
+  <dialog id="confirmDialog">
+    <form method="dialog">
+      <h2>Delete this record?</h2>
+      <p id="confirmText"></p>
+      <div class="dialog-actions">
+        <button value="cancel" class="button secondary">Keep it</button>
+        <button value="confirm" class="button danger">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="episode01.seed.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

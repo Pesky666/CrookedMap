@@ -180,9 +180,9 @@ public sealed class PauseMenuController : MonoBehaviour
         gridRect.sizeDelta = new Vector2(590f, 190f);
 
         CreateCharacterColumn(grid.transform, "PIP", PlayerCharacter.Pip, -145f,
-            new[] { "ARROWS", "0", "O", "RIGHT CTRL", "RIGHT SHIFT /" }, textTemplate);
+            new[] { "ARROWS", "RIGHT SHIFT", "ENTER", "/", "BACKSPACE" }, textTemplate);
         CreateCharacterColumn(grid.transform, "BRAMBLE", PlayerCharacter.Bronch, 145f,
-            new[] { "W A S D", "E", "I", "Q", "R / TAB" }, textTemplate);
+            new[] { "W A S D", "E", "R", "Q", "TAB" }, textTemplate);
     }
 
     private static void CreateCharacterColumn(

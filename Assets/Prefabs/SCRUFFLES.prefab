@@ -191,7 +191,6 @@ MonoBehaviour:
   requiredItemId: 
   consumeRequiredItem: 1
   repeatCompletedDialogue: 0
-  episodeNpcId: 
   progressTaskIdOnTalk: 
   progressAmountOnTalk: 1
   dialoguePanel: {fileID: 0}

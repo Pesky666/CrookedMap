@@ -62,6 +62,12 @@ public sealed class EpisodeEndSequence : MonoBehaviour
 
     private void Update()
     {
+        if (state == State.Complete &&
+            (PlayerSlotInput.RestartPressed(1) || PlayerSlotInput.RestartPressed(2)))
+        {
+            RestartToTitle();
+            return;
+        }
         switch (state)
         {
             case State.WaitingForTask:

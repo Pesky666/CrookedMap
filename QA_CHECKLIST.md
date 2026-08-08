@@ -12,6 +12,23 @@ steps for every failure.
 - [x] PressStart2P is used by new UI text; no unexpected Arial/default-font UI is visible.
 - [x] The game can be stopped and started repeatedly without duplicated managers, UI, music,
       or input responses.
+- [ ] Project compiles with no warnings or errors; quest-giver NPCs use only
+      `NPCDialogue`.
+- [ ] A multi-line NPC/Player conversation reaches its final line before any quest popup appears.
+- [ ] Closing the final line of an automatic quest plays `Warp` once and shows `NEW QUEST` once.
+- [ ] An acceptance quest shows both authored Accept and Refuse buttons after its opening lines.
+- [ ] Refuse closes cleanly and unlocks nothing; returning to the NPC allows the offer again.
+- [ ] Accept shows its result, then closing Dialogue plays `Warp` once and shows `NEW QUEST` once.
+- [ ] Collecting a required quest item marks only the objective complete; its normal quest icon
+      remains visible until the item is returned to the quest giver.
+- [ ] Returning the item changes the card to `QuestComplete`, shows `QUEST COMPLETE`, grants the
+      configured reward once, and plays `CoinPickup` once.
+- [ ] Gold reward updates only the completing Player's CoinCount; it flashes and pulses without
+      changing its authored font size.
+- [ ] Item reward appears only in the completing Player's inventory with its authored metadata/icon.
+- [ ] Heart loss flashes and pulses the changed heart; CoinCount flashes and pulses on both gain
+      and spend.
+- [ ] Death shows authored `UI > RESTART_DEAD`; its text retains its authored font size.
 
 ## Title and player setup
 
@@ -31,9 +48,12 @@ steps for every failure.
 ## Controls and UI
 
 - [ ] P1 moves with **WASD**, interacts/advances with **E**, backs out with **Q**, opens
-      Inventory with **I**, opens MIGHTY QUESTS with **R** or **Tab**, and pauses with **Esc**.
-- [ ] P2 moves with arrow keys, interacts/advances with **0**, backs out with **Right Ctrl**,
-      opens Inventory with **O**, and opens MIGHTY QUESTS with **Right Shift** or **/**.
+      Inventory with **R**, opens MIGHTY QUESTS with **Tab**, and pauses with **Esc**.
+- [ ] P2 moves with arrow keys, interacts/advances with **Right Shift**, backs out with **/**,
+      opens Inventory with **Enter**, and opens MIGHTY QUESTS with **Backspace**.
+- [ ] Keyboard actions have no duplicate bindings: P1 `I`, P2 `0`, `O`, and Right Ctrl do nothing.
+- [ ] **Delete** restarts from the death screen and completed episode ending; Action does not restart
+      on keyboard. Gamepad South remains the restart control.
 - [ ] `Q` backs out of a dialogue choice; it does not open Options/Pause.
 - [ ] UI-button presses play `ButtonBeep` once.
 - [ ] Pause opens and closes cleanly, pauses gameplay, and does not let location titles draw over it.
@@ -81,10 +101,11 @@ steps for every failure.
       and reveals/adds Rat Ring.
 - [ ] Rat Ring and Lottery Ticket use their authored Inventory sprites.
 - [ ] Pip and Bramble hearts use the authored three-heart UI; each health loss swaps the appropriate
-      heart to `HeartEmpty`.
+      heart to `HeartEmpty`, flashes it, and pulses it.
+- [ ] Every gold gain and spend flashes and pulses CoinCount without changing its authored font size.
 - [ ] Death occurs only at intended contact range and plays `Komiku - Ending`.
 - [ ] In single-player, death closes the iris to 90% around the player and shows the authored
-      `RestartButton` before accepting restart input.
+      `UI > RESTART_DEAD` before accepting restart input; its text size remains authored.
 - [ ] In two-player, only the dead player’s viewport receives the 90% death iris and Restart button;
       the surviving player remains controllable and visible.
 - [ ] Restart clears death/minigame music, returns to title/player selection, and does not respawn
@@ -114,14 +135,23 @@ steps for every failure.
 - [ ] P1/P2 Quest input opens and closes MIGHTY QUESTS with no Console warnings.
 - [ ] MIGHTY QUESTS shows exactly three authored cards; locked cards retain their authored
       `YET TO BE DISCOVERED` content.
-- [ ] Unlocking a quest automatically opens MIGHTY QUESTS after the offer dialogue closes.
+- [ ] Quest state unlocks only after the final opening line or explicit acceptance. The `NEW QUEST`
+      popup waits for Dialogue to close, plays `Warp` once, and does not automatically open QUESTS.
 - [ ] Unlocked card populates title, description, and `Assets/Resources/QuestIcons/<PascalCaseId>.png` icon.
-- [ ] Completing a quest shows Quest Complete Popup with the correct icon for three seconds.
-- [ ] Vetch first offer allows Yes/No. Yes unlocks `RAT_KING`; No does not.
+- [ ] Finding an objective can show `OBJECTIVE COMPLETE`, but the card retains its configured icon
+      until the player returns to the quest-giver NPC.
+- [ ] Turning in a quest shows Quest Complete Popup for three seconds and changes its QUESTS card
+      to `Assets/Resources/QuestIcons/QuestComplete.png`.
+- [ ] `NPCDialogue` supports ordered NPC/Player opening and completed conversations, including
+      Bronch/Pip text variants, without a second quest-offer component.
+- [ ] Vetch's opening conversation finishes before Yes/No appears. Yes unlocks `RAT_KING`; No does not.
 - [ ] Rat King drops `RAT_CROWN` on death.
-- [ ] Crown pickup completes/progresses the right quest exactly once.
-- [ ] Returning crown to Vetch completes his dialogue once; bumping him afterwards does not repeat
-      the old final phrase unless authored.
+- [ ] Crown pickup adds the item but does not use `QuestComplete` or grant the final reward.
+- [ ] Returning crown to Vetch consumes it when configured, turns in the quest, grants the configured
+      gold/item reward to that Player, plays `CoinPickup` once, and completes his dialogue once;
+      bumping him afterwards does not repeat the old final phrase unless authored.
+- [ ] A refused quest grants no item, gold, completion icon, completion popup, or payoff SFX.
+- [ ] Repeated bumps/hand-in attempts cannot grant the same quest reward twice.
 - [ ] Dave ticket dialogue charges one groat, supports No via the configured Back control, and does
       not sell a ticket without enough gold.
 - [ ] Ticket can be bought by Pip or Bramble; either can receive and use the Rat Ring.
@@ -168,8 +198,7 @@ steps for every failure.
 
 ## Authoring/regression
 
-- [ ] No missing-script warnings remain. If one appears after a retired component is removed, run
-      **Tools > Crooked Map > Remove Missing Scripts From Open Scene**, save, and re-test.
+- [ ] No missing-script warnings remain.
 - [ ] New item icons use `Assets/Resources/Sprites/Items/<PascalCaseName>.png`.
 - [ ] New quest icons use `Assets/Resources/QuestIcons/<PascalCaseTaskId>.png`.
 - [ ] Each entrance ID is unique per scene; portals target an existing entrance ID.
